@@ -5,7 +5,7 @@ const TagPill = ({ tag }) => {
 
   return (
     <Link to={`/tag/${tag.slug}`} className="tag-pill">
-      #{tag.name}
+      {tag.name}
     </Link>
   );
 };

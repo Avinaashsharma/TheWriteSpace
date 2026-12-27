@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AuthorAvatar, { formatPublishDate } from '../common/AuthorAvatar';
+import { CommentCountLink } from './CommentSection';
+import LikeButton from './LikeButton';
 import TagPill from './TagPill';
 
-const PostCard = ({ post }) => {
+const PostCard = ({ post, onLikeToggled }) => {
   const [coverFailed, setCoverFailed] = useState(false);
   const authorName = post.author?.name || 'Anonymous';
   const showCover = Boolean(post.coverImage) && !coverFailed;
@@ -44,9 +46,21 @@ const PostCard = ({ post }) => {
               ))}
             </div>
           )}
-          <Link to={`/post/${post.slug}`} className="card-read-link">
-            Read article &rarr;
-          </Link>
+          <div className="post-card-actions">
+            <LikeButton
+              postId={post._id}
+              likesCount={post.likesCount || 0}
+              likedByMe={Boolean(post.likedByMe)}
+              onToggled={onLikeToggled}
+            />
+            <CommentCountLink
+              to={`/post/${post.slug}#comments`}
+              count={post.commentsCount || 0}
+            />
+            <Link to={`/post/${post.slug}`} className="card-read-link">
+              Read article &rarr;
+            </Link>
+          </div>
         </div>
       </div>
 

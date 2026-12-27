@@ -42,3 +42,31 @@ export const protect = async (req, res, next) => {
     return res.status(401).json({ message });
   }
 };
+
+/**
+ * Optionally attach req.user when a valid Bearer token is present; never rejects public requests.
+ */
+export const optionalProtect = async (req, _res, next) => {
+  req.user = null;
+  const authHeader = req.headers.authorization;
+  const secret = process.env.JWT_SECRET;
+  if (!authHeader?.startsWith('Bearer ') || !secret) {
+    return next();
+  }
+
+  const token = authHeader.slice(7).trim();
+  if (!token) {
+    return next();
+  }
+
+  try {
+    const decoded = jwt.verify(token, secret);
+    const user = await User.findById(decoded.id).select('_id isVerified').lean();
+    if (user && user.isVerified !== false) {
+      req.user = user;
+    }
+  } catch {
+    // Public endpoints stay accessible even if a stale/invalid token is sent.
+  }
+  return next();
+};

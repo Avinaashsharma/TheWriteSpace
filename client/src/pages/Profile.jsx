@@ -4,7 +4,7 @@ import api, { getApiErrorMessage } from '../api/axios';
 import AuthorAvatar, { AuthorLinks, formatPublishDate } from '../components/common/AuthorAvatar';
 import ErrorMessage from '../components/common/ErrorMessage';
 import LoadingSpinner from '../components/common/LoadingSpinner';
-import PostList from '../components/post/PostList';
+import PostList, { applyLikeAndSortPosts } from '../components/post/PostList';
 import useAuth from '../hooks/useAuth';
 
 const Profile = () => {
@@ -34,7 +34,11 @@ const Profile = () => {
 
   useEffect(() => {
     fetchProfile();
-  }, [fetchProfile]);
+  }, [fetchProfile, currentUser?._id]);
+
+  const handleLikeToggled = useCallback((update) => {
+    setPosts((prev) => applyLikeAndSortPosts(prev, update));
+  }, []);
 
   if (isLoading) {
     return (
@@ -90,6 +94,7 @@ const Profile = () => {
       <h2 className="section-heading">Published Articles</h2>
       <PostList
         posts={posts}
+        onLikeToggled={handleLikeToggled}
         emptyMessage={`${profile.name} has not published any articles yet.`}
       />
     </div>

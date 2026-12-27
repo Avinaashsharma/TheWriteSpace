@@ -6,7 +6,7 @@ const Articles = () => {
   const { isAuthenticated } = useAuth();
 
   return (
-    <div className="container page-section">
+    <div className="container article-reader-container page-section">
       <div className="page-header-row">
         <div>
           <Link to="/" className="back-link">

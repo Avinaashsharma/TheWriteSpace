@@ -1,5 +1,6 @@
 import Post from '../models/Post.js';
 import Tag from '../models/Tag.js';
+import formatPost, { getVoterKey } from '../utils/formatPost.js';
 
 /**
  * List all tags along with their published post counts.
@@ -38,9 +39,13 @@ export const getPostsByTagSlug = async (req, res) => {
   }
 
   const posts = await Post.find({ status: 'published', tags: tag._id })
-    .populate('author', 'name bio avatarUrl')
+    .populate('author', 'name bio avatarUrl socialLinks')
     .populate('tags', 'name slug')
-    .sort({ createdAt: -1 });
+    .sort({ likesCount: -1, createdAt: -1 });
 
-  return res.status(200).json({ tag, posts });
+  const voterKey = getVoterKey(req);
+  return res.status(200).json({
+    tag,
+    posts: posts.map((post) => formatPost(post, voterKey)),
+  });
 };

@@ -1,14 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import api, { getApiErrorMessage } from '../api/axios';
 import AuthorAvatar, { AuthorLinks, formatPublishDate } from '../components/common/AuthorAvatar';
 import ErrorMessage from '../components/common/ErrorMessage';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 import MarkdownPreview from '../components/editor/MarkdownPreview';
+import CommentSection, { CommentCountLink } from '../components/post/CommentSection';
+import LikeButton from '../components/post/LikeButton';
 import TagPill from '../components/post/TagPill';
+import useAuth from '../hooks/useAuth';
 
 const PostDetail = () => {
   const { slug } = useParams();
+  const { hash } = useLocation();
+  const { user } = useAuth();
   const [post, setPost] = useState(null);
   const [coverFailed, setCoverFailed] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -33,7 +38,17 @@ const PostDetail = () => {
 
   useEffect(() => {
     fetchPost();
-  }, [fetchPost]);
+  }, [fetchPost, user?._id]);
+
+  useEffect(() => {
+    if (!isLoading && post && hash === '#comments') {
+      document.getElementById('comments')?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [isLoading, post, hash]);
+
+  const handleCommentCountChange = useCallback((nextCount) => {
+    setPost((prev) => (prev ? { ...prev, commentsCount: nextCount } : prev));
+  }, []);
 
   if (isLoading) {
     return (
@@ -45,7 +60,7 @@ const PostDetail = () => {
 
   if (error || !post) {
     return (
-      <div className="container article-container page-section">
+      <div className="container article-container article-reader-container page-section">
         <Link to="/" className="back-link">
           &larr; Back to feed
         </Link>
@@ -60,7 +75,7 @@ const PostDetail = () => {
   const authorName = post.author?.name || 'Anonymous';
 
   return (
-    <article className="container article-container page-section">
+    <article className="container article-container article-reader-container page-section">
       <Link to="/" className="back-link">
         &larr; Back to feed
       </Link>
@@ -98,6 +113,17 @@ const PostDetail = () => {
             </p>
             <AuthorLinks links={post.author?.socialLinks} />
           </div>
+          <div className="article-like-wrap">
+            <LikeButton
+              postId={post._id}
+              likesCount={post.likesCount || 0}
+              likedByMe={Boolean(post.likedByMe)}
+              onToggled={({ likesCount, likedByMe }) =>
+                setPost((prev) => (prev ? { ...prev, likesCount, likedByMe } : prev))
+              }
+            />
+            <CommentCountLink to="#comments" count={post.commentsCount || 0} />
+          </div>
         </div>
       </header>
 
@@ -115,6 +141,12 @@ const PostDetail = () => {
       <div className="article-body">
         <MarkdownPreview content={post.content} />
       </div>
+
+      <CommentSection
+        postId={post._id}
+        commentsCount={post.commentsCount || 0}
+        onCountChange={handleCommentCountChange}
+      />
     </article>
   );
 };

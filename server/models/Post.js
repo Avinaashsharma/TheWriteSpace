@@ -10,9 +10,14 @@ const postSchema = new mongoose.Schema(
     status: { type: String, enum: ['draft', 'published'], default: 'draft' },
     author: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     tags: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Tag' }],
+    likes: { type: [String], default: [] },
+    likesCount: { type: Number, default: 0 },
+    commentsCount: { type: Number, default: 0 },
   },
   { timestamps: true }
 );
+
+postSchema.index({ status: 1, likesCount: -1, createdAt: -1 });
 
 const Post = mongoose.model('Post', postSchema);
 

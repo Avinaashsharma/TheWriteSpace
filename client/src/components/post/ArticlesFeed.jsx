@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import api, { getApiErrorMessage } from '../../api/axios';
+import useAuth from '../../hooks/useAuth';
 import ErrorMessage from '../common/ErrorMessage';
 import LoadingSpinner from '../common/LoadingSpinner';
-import PostList from './PostList';
+import PostList, { applyLikeAndSortPosts } from './PostList';
 import TagPill from './TagPill';
 
 const ArticlesFeed = ({ showHeader = true, limit }) => {
+  const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeSearch = searchParams.get('search') || '';
   const [searchInput, setSearchInput] = useState(activeSearch);
@@ -37,7 +39,9 @@ const ArticlesFeed = ({ showHeader = true, limit }) => {
       setPosts(postsResult.value.data.posts || []);
       setTags(
         tagsResult.status === 'fulfilled'
-          ? (tagsResult.value.data.tags || []).filter((tag) => tag.postCount > 0)
+          ? (tagsResult.value.data.tags || [])
+              .filter((tag) => tag.postCount > 0)
+              .slice(0, 6)
           : []
       );
     } catch (err) {
@@ -49,7 +53,11 @@ const ArticlesFeed = ({ showHeader = true, limit }) => {
 
   useEffect(() => {
     fetchFeed();
-  }, [fetchFeed]);
+  }, [fetchFeed, user?._id]);
+
+  const handleLikeToggled = useCallback((update) => {
+    setPosts((prev) => applyLikeAndSortPosts(prev, update));
+  }, []);
 
   const handleSearchSubmit = (event) => {
     event.preventDefault();
@@ -71,7 +79,7 @@ const ArticlesFeed = ({ showHeader = true, limit }) => {
           <div>
             <span className="eyebrow">Developer Feed</span>
             <h2 className="section-title">
-              {activeSearch ? `Search results for “${activeSearch}”` : 'Latest Articles'}
+              {activeSearch ? `Search results for “${activeSearch}”` : 'Top Articles'}
             </h2>
           </div>
           <Link to="/articles" className="section-view-all">
@@ -106,8 +114,8 @@ const ArticlesFeed = ({ showHeader = true, limit }) => {
         </form>
 
         {tags.length > 0 && (
-          <div className="feed-tags" aria-label="Topics">
-            <span className="feed-tags-label">Topics:</span>
+          <div className="feed-tags" aria-label="Top search">
+            <span className="feed-tags-label">Top search:</span>
             <div className="tag-list">
               {tags.map((tag) => (
                 <TagPill key={tag._id} tag={tag} />
@@ -132,6 +140,7 @@ const ArticlesFeed = ({ showHeader = true, limit }) => {
         <>
           <PostList
             posts={visiblePosts}
+            onLikeToggled={handleLikeToggled}
             emptyMessage={
               activeSearch
                 ? `No published articles matched "${activeSearch}".`

@@ -63,7 +63,7 @@ const PostEditor = () => {
 
       setAvailableTags(
         tagsResult.status === 'fulfilled'
-          ? (tagsResult.value.data.tags || []).filter((tag) => tag.postCount > 0)
+          ? (tagsResult.value.data.tags || []).filter((tag) => tag.postCount > 0).slice(0, 5)
           : []
       );
 
@@ -258,6 +258,18 @@ const PostEditor = () => {
 
           <div className="editor-two-col">
             <div className="form-group">
+              <label htmlFor="post-tags">Tags (comma-separated)</label>
+              <input
+                id="post-tags"
+                type="text"
+                value={tagsInput}
+                onChange={(event) => setTagsInput(event.target.value)}
+                placeholder="javascript, mongodb, webdev"
+                disabled={isBusy}
+              />
+            </div>
+
+            <div className="form-group">
               <label htmlFor="post-cover">Cover Image URL (optional)</label>
               <input
                 id="post-cover"
@@ -271,23 +283,11 @@ const PostEditor = () => {
                 disabled={isBusy}
               />
             </div>
-
-            <div className="form-group">
-              <label htmlFor="post-tags">Tags (comma-separated)</label>
-              <input
-                id="post-tags"
-                type="text"
-                value={tagsInput}
-                onChange={(event) => setTagsInput(event.target.value)}
-                placeholder="javascript, mongodb, webdev"
-                disabled={isBusy}
-              />
-            </div>
           </div>
 
           {availableTags.length > 0 && (
             <div className="suggested-tags">
-              <span className="feed-tags-label">Existing tags:</span>
+              <span className="feed-tags-label">Top tags:</span>
               <div className="tag-list">
                 {availableTags.map((tag) => {
                   const selected = activeTags.includes(tag.name.toLowerCase());

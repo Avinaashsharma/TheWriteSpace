@@ -3,10 +3,12 @@ import { Link, useParams } from 'react-router-dom';
 import api, { getApiErrorMessage } from '../api/axios';
 import ErrorMessage from '../components/common/ErrorMessage';
 import LoadingSpinner from '../components/common/LoadingSpinner';
-import PostList from '../components/post/PostList';
+import PostList, { applyLikeAndSortPosts } from '../components/post/PostList';
+import useAuth from '../hooks/useAuth';
 
 const TagPage = () => {
   const { slug } = useParams();
+  const { user } = useAuth();
   const [tag, setTag] = useState(null);
   const [posts, setPosts] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -31,7 +33,11 @@ const TagPage = () => {
 
   useEffect(() => {
     fetchTagPosts();
-  }, [fetchTagPosts]);
+  }, [fetchTagPosts, user?._id]);
+
+  const handleLikeToggled = useCallback((update) => {
+    setPosts((prev) => applyLikeAndSortPosts(prev, update));
+  }, []);
 
   return (
     <div className="container page-section">
@@ -53,7 +59,11 @@ const TagPage = () => {
       ) : error ? (
         <ErrorMessage message={error} onRetry={isNotFound ? undefined : fetchTagPosts} />
       ) : (
-        <PostList posts={posts} emptyMessage={`No published articles under #${tag?.name || slug} yet.`} />
+        <PostList
+          posts={posts}
+          onLikeToggled={handleLikeToggled}
+          emptyMessage={`No published articles under #${tag?.name || slug} yet.`}
+        />
       )}
     </div>
   );

@@ -26,7 +26,7 @@ const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from;
-  const redirectTo = from?.pathname ? `${from.pathname}${from.search || ''}` : '/';
+  const redirectTo = from?.pathname ? `${from.pathname}${from.search || ''}${from.hash || ''}` : '/';
   const [values, setValues] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [unverifiedEmail, setUnverifiedEmail] = useState('');

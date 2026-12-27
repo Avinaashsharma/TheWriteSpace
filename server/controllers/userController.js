@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import Post from '../models/Post.js';
 import User from '../models/User.js';
+import formatPost, { getVoterKey } from '../utils/formatPost.js';
 import formatUser from '../utils/formatUser.js';
 import { isValidAvatarUrl, isValidHttpUrl } from '../utils/validateUrl.js';
 
@@ -22,11 +23,15 @@ export const getUserProfile = async (req, res) => {
   }
 
   const posts = await Post.find({ author: user._id, status: 'published' })
-    .populate('author', 'name bio avatarUrl')
+    .populate('author', 'name bio avatarUrl socialLinks')
     .populate('tags', 'name slug')
-    .sort({ createdAt: -1 });
+    .sort({ likesCount: -1, createdAt: -1 });
 
-  return res.status(200).json({ user, posts });
+  const voterKey = getVoterKey(req);
+  return res.status(200).json({
+    user,
+    posts: posts.map((post) => formatPost(post, voterKey)),
+  });
 };
 
 /**

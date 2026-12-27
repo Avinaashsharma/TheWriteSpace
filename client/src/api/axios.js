@@ -1,7 +1,25 @@
 import axios from 'axios';
 
 export const TOKEN_STORAGE_KEY = 'writespace_token';
+export const VISITOR_ID_STORAGE_KEY = 'writespace_visitor_id';
 export const UNAUTHORIZED_EVENT = 'writespace:unauthorized';
+
+const generateVisitorId = () => {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `v-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 14)}`;
+};
+
+export const getVisitorId = () => {
+  if (typeof localStorage === 'undefined') return '';
+  let visitorId = localStorage.getItem(VISITOR_ID_STORAGE_KEY);
+  if (!visitorId) {
+    visitorId = generateVisitorId();
+    localStorage.setItem(VISITOR_ID_STORAGE_KEY, visitorId);
+  }
+  return visitorId;
+};
 
 const rawBaseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api')
   .trim()
@@ -15,6 +33,10 @@ api.interceptors.request.use((config) => {
   const token = localStorage.getItem(TOKEN_STORAGE_KEY);
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
+  }
+  const visitorId = getVisitorId();
+  if (visitorId) {
+    config.headers['X-Visitor-Id'] = visitorId;
   }
   return config;
 });

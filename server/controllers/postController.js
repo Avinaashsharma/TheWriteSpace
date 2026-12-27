@@ -1,10 +1,13 @@
 import mongoose from 'mongoose';
+import Comment from '../models/Comment.js';
 import Post from '../models/Post.js';
 import Tag from '../models/Tag.js';
+import formatPost, { getVoterKey } from '../utils/formatPost.js';
 import { escapeRegex, generateUniqueSlug } from '../utils/slugify.js';
 import { isValidHttpUrl } from '../utils/validateUrl.js';
 
 const VALID_STATUSES = ['draft', 'published'];
+const MAX_COMMENT_LENGTH = 1000;
 const AUTHOR_FIELDS = 'name bio avatarUrl socialLinks';
 const TAG_FIELDS = 'name slug';
 const BLOCKED_TAGS = new Set([
@@ -149,9 +152,12 @@ export const getPosts = async (req, res) => {
   const posts = await Post.find(filter)
     .populate('author', AUTHOR_FIELDS)
     .populate('tags', TAG_FIELDS)
-    .sort({ createdAt: -1 });
+    .sort({ likesCount: -1, createdAt: -1 });
 
-  return res.status(200).json({ posts });
+  const voterKey = getVoterKey(req);
+  return res.status(200).json({
+    posts: posts.map((post) => formatPost(post, voterKey)),
+  });
 };
 
 /**
@@ -164,7 +170,10 @@ export const getMyPosts = async (req, res) => {
     .populate('tags', TAG_FIELDS)
     .sort({ createdAt: -1 });
 
-  return res.status(200).json({ posts });
+  const voterKey = getVoterKey(req);
+  return res.status(200).json({
+    posts: posts.map((post) => formatPost(post, voterKey)),
+  });
 };
 
 /**
@@ -183,7 +192,7 @@ export const getPostBySlug = async (req, res) => {
     return res.status(404).json({ message: 'Post not found' });
   }
 
-  return res.status(200).json({ post });
+  return res.status(200).json({ post: formatPost(post, getVoterKey(req)) });
 };
 
 /**
@@ -240,7 +249,7 @@ export const createPost = async (req, res) => {
   }
 
   const populatedPost = await populatePostById(post._id);
-  return res.status(201).json({ post: populatedPost });
+  return res.status(201).json({ post: formatPost(populatedPost, getVoterKey(req)) });
 };
 
 /**
@@ -314,7 +323,83 @@ export const updatePost = async (req, res) => {
 
   await post.save();
   const populatedPost = await populatePostById(post._id);
-  return res.status(200).json({ post: populatedPost });
+  return res.status(200).json({ post: formatPost(populatedPost, getVoterKey(req)) });
+};
+
+/**
+ * Toggle a user's or guest visitor's heart/like on a published post (1 like per voter, atomic count sync).
+ * POST /api/posts/:id/like (Public with X-Visitor-Id, or Authenticated)
+ */
+export const togglePostLike = async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: 'Invalid post ID' });
+  }
+
+  const voterKey = getVoterKey(req);
+  if (!voterKey) {
+    return res.status(400).json({ message: 'Valid visitor ID or authentication is required' });
+  }
+
+  const updateOpts = { returnDocument: 'after', timestamps: false, updatePipeline: true };
+
+  const unliked = await Post.findOneAndUpdate(
+    { _id: req.params.id, status: 'published', likes: voterKey },
+    [
+      {
+        $set: {
+          likes: {
+            $filter: { input: { $ifNull: ['$likes', []] }, cond: { $ne: ['$$this', voterKey] } },
+          },
+        },
+      },
+      { $set: { likesCount: { $size: '$likes' } } },
+    ],
+    updateOpts
+  );
+
+  if (unliked) {
+    return res.status(200).json({
+      postId: unliked._id,
+      likesCount: unliked.likesCount,
+      likedByMe: false,
+    });
+  }
+
+  const liked = await Post.findOneAndUpdate(
+    { _id: req.params.id, status: 'published', likes: { $ne: voterKey } },
+    [
+      {
+        $set: {
+          likes: { $setUnion: [{ $ifNull: ['$likes', []] }, [voterKey]] },
+        },
+      },
+      { $set: { likesCount: { $size: '$likes' } } },
+    ],
+    updateOpts
+  );
+
+  if (liked) {
+    return res.status(200).json({
+      postId: liked._id,
+      likesCount: liked.likesCount,
+      likedByMe: true,
+    });
+  }
+
+  // Either the post does not exist/is a draft, or a concurrent toggle updated it first.
+  const current = await Post.findOne({ _id: req.params.id, status: 'published' })
+    .select('likes likesCount')
+    .lean();
+  if (!current) {
+    return res.status(404).json({ message: 'Post not found' });
+  }
+
+  const formatted = formatPost(current, voterKey);
+  return res.status(200).json({
+    postId: current._id,
+    likesCount: formatted.likesCount,
+    likedByMe: formatted.likedByMe,
+  });
 };
 
 /**
@@ -335,6 +420,93 @@ export const deletePost = async (req, res) => {
     return res.status(403).json({ message: 'Not authorized to delete this post' });
   }
 
-  await post.deleteOne();
+  await Promise.all([Comment.deleteMany({ post: post._id }), post.deleteOne()]);
   return res.status(200).json({ message: 'Post deleted successfully' });
+};
+
+/**
+ * List comments on a published post (newest first).
+ * GET /api/posts/:id/comments (Public)
+ */
+export const getPostComments = async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: 'Invalid post ID' });
+  }
+
+  const postExists = await Post.exists({ _id: req.params.id, status: 'published' });
+  if (!postExists) {
+    return res.status(404).json({ message: 'Post not found' });
+  }
+
+  const comments = await Comment.find({ post: req.params.id })
+    .populate('author', 'name avatarUrl')
+    .sort({ createdAt: -1 });
+
+  return res.status(200).json({ comments });
+};
+
+/**
+ * Add a comment to a published post (authenticated account required).
+ * POST /api/posts/:id/comments (Protected)
+ */
+export const createPostComment = async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: 'Invalid post ID' });
+  }
+
+  const rawContent = req.body?.content;
+  if (typeof rawContent !== 'string' || !rawContent.trim()) {
+    return res.status(400).json({ message: 'Comment cannot be empty' });
+  }
+
+  const content = rawContent.trim();
+  if (content.length > MAX_COMMENT_LENGTH) {
+    return res.status(400).json({ message: `Comment must be ${MAX_COMMENT_LENGTH} characters or fewer` });
+  }
+
+  const postExists = await Post.exists({ _id: req.params.id, status: 'published' });
+  if (!postExists) {
+    return res.status(404).json({ message: 'Post not found' });
+  }
+
+  const comment = await Comment.create({
+    post: req.params.id,
+    author: req.user._id,
+    content,
+  });
+
+  const commentsCount = await Comment.countDocuments({ post: req.params.id });
+  await Post.updateOne({ _id: req.params.id }, { $set: { commentsCount } }, { timestamps: false });
+
+  await comment.populate('author', 'name avatarUrl');
+  return res.status(201).json({ comment, commentsCount });
+};
+
+/**
+ * Delete a user's own comment from a post.
+ * DELETE /api/posts/:id/comments/:commentId (Protected - comment owner)
+ */
+export const deletePostComment = async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id) || !mongoose.isValidObjectId(req.params.commentId)) {
+    return res.status(400).json({ message: 'Invalid ID' });
+  }
+
+  const comment = await Comment.findOne({ _id: req.params.commentId, post: req.params.id });
+  if (!comment) {
+    return res.status(404).json({ message: 'Comment not found' });
+  }
+
+  if (comment.author.toString() !== req.user._id.toString()) {
+    return res.status(403).json({ message: 'Not authorized to delete this comment' });
+  }
+
+  await comment.deleteOne();
+  const commentsCount = await Comment.countDocuments({ post: req.params.id });
+  await Post.updateOne({ _id: req.params.id }, { $set: { commentsCount } }, { timestamps: false });
+
+  return res.status(200).json({
+    message: 'Comment deleted successfully',
+    commentId: comment._id,
+    commentsCount,
+  });
 };

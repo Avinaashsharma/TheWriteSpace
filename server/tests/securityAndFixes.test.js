@@ -18,8 +18,8 @@ let aliceToken;
 let aliceId;
 let bobToken;
 
-const apiRequest = async (urlPath, { method = 'GET', token, body } = {}) => {
-  const headers = {};
+const apiRequest = async (urlPath, { method = 'GET', token, body, headers: extraHeaders = {} } = {}) => {
+  const headers = { ...extraHeaders };
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const res = await fetch(`${baseUrl}${urlPath}`, {
@@ -332,6 +332,191 @@ describe('WriteSpace security and regression fixes', () => {
     // Ensure pre-check prevented creating the accompanying tag before throwing
     const orphanCount = await mongoose.connection.db.collection('tags').countDocuments({ name: 'safe-pre-tag' });
     assert.equal(orphanCount, 0);
+  });
+
+  test('post hearts work for guests and users, enforce 1 per voter, hide voter keys, and sort most-liked first', async () => {
+    const olderPost = await apiRequest('/api/posts', {
+      method: 'POST',
+      token: aliceToken,
+      body: { title: 'Older Hearted Post', content: 'Body 1', status: 'published' },
+    });
+    const newerPost = await apiRequest('/api/posts', {
+      method: 'POST',
+      token: aliceToken,
+      body: { title: 'Newer Unhearted Post', content: 'Body 2', status: 'published' },
+    });
+    const draftPost = await apiRequest('/api/posts', {
+      method: 'POST',
+      token: aliceToken,
+      body: { title: 'Unpublished Heart Post', content: 'Private', status: 'draft' },
+    });
+    assert.equal(olderPost.status, 201);
+    assert.equal(newerPost.status, 201);
+    assert.equal(draftPost.status, 201);
+
+    const guestHeaders = { 'X-Visitor-Id': 'guest-visitor-1234567890' };
+
+    // Missing/invalid visitorId without auth -> 400; drafts cannot be hearted -> 404
+    assert.equal((await apiRequest(`/api/posts/${olderPost.data.post._id}/like`, { method: 'POST' })).status, 400);
+    assert.equal(
+      (
+        await apiRequest(`/api/posts/${olderPost.data.post._id}/like`, {
+          method: 'POST',
+          headers: { 'X-Visitor-Id': 'short' },
+        })
+      ).status,
+      400
+    );
+    assert.equal(
+      (
+        await apiRequest(`/api/posts/${draftPost.data.post._id}/like`, {
+          method: 'POST',
+          headers: guestHeaders,
+        })
+      ).status,
+      404
+    );
+
+    // Guest (without login/signup) and Alice both like the older post -> it rises above the newer post
+    const guestLike = await apiRequest(`/api/posts/${olderPost.data.post._id}/like`, {
+      method: 'POST',
+      headers: guestHeaders,
+    });
+    assert.deepEqual(
+      { status: guestLike.status, count: guestLike.data.likesCount, liked: guestLike.data.likedByMe },
+      { status: 200, count: 1, liked: true }
+    );
+
+    const aliceLike = await apiRequest(`/api/posts/${olderPost.data.post._id}/like`, {
+      method: 'POST',
+      token: aliceToken,
+    });
+    assert.deepEqual(
+      { status: aliceLike.status, count: aliceLike.data.likesCount, liked: aliceLike.data.likedByMe },
+      { status: 200, count: 2, liked: true }
+    );
+
+    // Public feed orders older (2 likes) before newer (0 likes) and hides raw likes array
+    const feedAsGuest = await apiRequest('/api/posts', { headers: guestHeaders });
+    const feedOtherGuest = await apiRequest('/api/posts', {
+      headers: { 'X-Visitor-Id': 'other-visitor-9876543210' },
+    });
+    const idxOlder = feedAsGuest.data.posts.findIndex((p) => p._id === olderPost.data.post._id);
+    const idxNewer = feedAsGuest.data.posts.findIndex((p) => p._id === newerPost.data.post._id);
+    assert.ok(idxOlder >= 0 && idxOlder < idxNewer, 'Most-liked post should appear first');
+    assert.equal('likes' in feedOtherGuest.data.posts[0], false);
+    assert.equal(feedAsGuest.data.posts[idxOlder].likedByMe, true);
+    assert.equal(feedOtherGuest.data.posts[idxOlder].likedByMe, false);
+    assert.equal(feedOtherGuest.data.posts[idxOlder].likesCount, 2);
+
+    // Clicking again removes the voter's heart (1 heart per user/guest)
+    const guestUnlike = await apiRequest(`/api/posts/${olderPost.data.post._id}/like`, {
+      method: 'POST',
+      headers: guestHeaders,
+    });
+    assert.deepEqual(
+      { status: guestUnlike.status, count: guestUnlike.data.likesCount, liked: guestUnlike.data.likedByMe },
+      { status: 200, count: 1, liked: false }
+    );
+
+    await apiRequest(`/api/posts/${olderPost.data.post._id}/like`, { method: 'POST', token: aliceToken });
+    const afterAllUnliked = await apiRequest('/api/posts');
+    const idxOlderAfter = afterAllUnliked.data.posts.findIndex((p) => p._id === olderPost.data.post._id);
+    const idxNewerAfter = afterAllUnliked.data.posts.findIndex((p) => p._id === newerPost.data.post._id);
+    assert.ok(idxNewerAfter < idxOlderAfter, 'When likes tie at 0, newer post should appear first');
+
+    // Clean up test posts
+    for (const p of [olderPost, newerPost, draftPost]) {
+      await apiRequest(`/api/posts/${p.data.post._id}`, { method: 'DELETE', token: aliceToken });
+    }
+  });
+
+  test('comments are publicly readable, auth-only to post, owner-only to delete, draft-isolated, and cleaned up on post delete', async () => {
+    const pubPost = await apiRequest('/api/posts', {
+      method: 'POST',
+      token: aliceToken,
+      body: { title: 'Post With Comments', content: 'Body', status: 'published' },
+    });
+    const draftPost = await apiRequest('/api/posts', {
+      method: 'POST',
+      token: aliceToken,
+      body: { title: 'Draft With No Comments', content: 'Private', status: 'draft' },
+    });
+    assert.equal(pubPost.status, 201);
+    assert.equal(draftPost.status, 201);
+    const postId = pubPost.data.post._id;
+
+    // Guests can read published post comments; drafts return 404
+    const initialComments = await apiRequest(`/api/posts/${postId}/comments`);
+    assert.equal(initialComments.status, 200);
+    assert.deepEqual(initialComments.data.comments, []);
+    assert.equal((await apiRequest(`/api/posts/${draftPost.data.post._id}/comments`)).status, 404);
+    assert.equal(
+      (await apiRequest(`/api/posts/${draftPost.data.post._id}/comments`, { method: 'POST', token: aliceToken, body: { content: 'Hi' } })).status,
+      404
+    );
+
+    // Guests cannot post comments
+    assert.equal(
+      (await apiRequest(`/api/posts/${postId}/comments`, { method: 'POST', body: { content: 'Guest note' } })).status,
+      401
+    );
+
+    // Empty / oversized validation
+    assert.equal(
+      (await apiRequest(`/api/posts/${postId}/comments`, { method: 'POST', token: aliceToken, body: { content: '   ' } })).status,
+      400
+    );
+    assert.equal(
+      (await apiRequest(`/api/posts/${postId}/comments`, { method: 'POST', token: aliceToken, body: { content: 'a'.repeat(1001) } })).status,
+      400
+    );
+
+    // Authenticated Alice posts a comment -> guest can read it & commentsCount syncs
+    const created = await apiRequest(`/api/posts/${postId}/comments`, {
+      method: 'POST',
+      token: aliceToken,
+      body: { content: 'Great breakdown!' },
+    });
+    assert.equal(created.status, 201);
+    assert.equal(created.data.commentsCount, 1);
+    assert.equal(created.data.comment.content, 'Great breakdown!');
+    assert.equal('email' in created.data.comment.author, false);
+
+    const guestRead = await apiRequest(`/api/posts/${postId}/comments`);
+    assert.equal(guestRead.status, 200);
+    assert.equal(guestRead.data.comments.length, 1);
+
+    const detail = await apiRequest(`/api/posts/${pubPost.data.post.slug}`);
+    assert.equal(detail.data.post.commentsCount, 1);
+
+    // Bob cannot delete Alice's comment
+    assert.equal(
+      (await apiRequest(`/api/posts/${postId}/comments/${created.data.comment._id}`, { method: 'DELETE', token: bobToken })).status,
+      403
+    );
+
+    // Alice deletes her comment -> count returns to 0
+    const deleted = await apiRequest(`/api/posts/${postId}/comments/${created.data.comment._id}`, {
+      method: 'DELETE',
+      token: aliceToken,
+    });
+    assert.equal(deleted.status, 200);
+    assert.equal(deleted.data.commentsCount, 0);
+
+    // Second comment gets removed automatically when post is deleted
+    await apiRequest(`/api/posts/${postId}/comments`, {
+      method: 'POST',
+      token: bobToken,
+      body: { content: 'Cascade check' },
+    });
+    await apiRequest(`/api/posts/${postId}`, { method: 'DELETE', token: aliceToken });
+    const remaining = await mongoose.connection.db
+      .collection('comments')
+      .countDocuments({ post: new mongoose.Types.ObjectId(postId) });
+    assert.equal(remaining, 0);
+
+    await apiRequest(`/api/posts/${draftPost.data.post._id}`, { method: 'DELETE', token: aliceToken });
   });
 
   test('GET /api/tags hides draft-only tags and updates counts on publish/delete', async () => {
