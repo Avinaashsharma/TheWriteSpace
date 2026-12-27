@@ -1,0 +1,143 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import api, { getApiErrorMessage } from '../../api/axios';
+import ErrorMessage from '../common/ErrorMessage';
+import LoadingSpinner from '../common/LoadingSpinner';
+import PostList from './PostList';
+import TagPill from './TagPill';
+
+const ArticlesFeed = ({ showHeader = true }) => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeSearch = searchParams.get('search') || '';
+  const [searchInput, setSearchInput] = useState(activeSearch);
+  const [posts, setPosts] = useState([]);
+  const [tags, setTags] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    setSearchInput(activeSearch);
+  }, [activeSearch]);
+
+  const fetchFeed = useCallback(async () => {
+    setIsLoading(true);
+    setError('');
+    try {
+      const [postsResult, tagsResult] = await Promise.allSettled([
+        api.get('/posts', {
+          params: activeSearch ? { search: activeSearch } : {},
+        }),
+        api.get('/tags'),
+      ]);
+
+      if (postsResult.status === 'rejected') {
+        throw postsResult.reason;
+      }
+
+      setPosts(postsResult.value.data.posts || []);
+      setTags(
+        tagsResult.status === 'fulfilled'
+          ? (tagsResult.value.data.tags || []).filter((tag) => tag.postCount > 0)
+          : []
+      );
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Unable to load articles.'));
+    } finally {
+      setIsLoading(false);
+    }
+  }, [activeSearch]);
+
+  useEffect(() => {
+    fetchFeed();
+  }, [fetchFeed]);
+
+  const handleSearchSubmit = (event) => {
+    event.preventDefault();
+    const trimmed = searchInput.trim();
+    setSearchParams(trimmed ? { search: trimmed } : {});
+  };
+
+  const handleClearSearch = () => {
+    setSearchInput('');
+    setSearchParams({});
+  };
+
+  return (
+    <>
+      {showHeader && (
+        <div className="feed-section-header-row">
+          <div>
+            <span className="eyebrow">Developer Feed</span>
+            <h2 className="section-title">
+              {activeSearch ? `Search results for “${activeSearch}”` : 'Latest Articles'}
+            </h2>
+          </div>
+          <Link to="/articles" className="section-view-all">
+            View all articles &rarr;
+          </Link>
+        </div>
+      )}
+
+      <div className="feed-toolbar">
+        <form className="search-bar" onSubmit={handleSearchSubmit} role="search">
+          <input
+            type="search"
+            value={searchInput}
+            onChange={(e) => {
+              const nextValue = e.target.value;
+              setSearchInput(nextValue);
+              if (activeSearch && nextValue === '') {
+                setSearchParams({});
+              }
+            }}
+            placeholder="Search articles by title..."
+            aria-label="Search articles by title"
+          />
+          <button type="submit" className="btn btn-primary">
+            Search
+          </button>
+          {activeSearch && (
+            <button type="button" className="btn btn-secondary" onClick={handleClearSearch}>
+              Clear
+            </button>
+          )}
+        </form>
+
+        {tags.length > 0 && (
+          <div className="feed-tags" aria-label="Topics">
+            <span className="feed-tags-label">Topics:</span>
+            <div className="tag-list">
+              {tags.map((tag) => (
+                <TagPill key={tag._id} tag={tag} />
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {activeSearch && !isLoading && !error && (
+        <p className="results-summary" style={{ marginBottom: '1rem' }}>
+          Showing {posts.length} {posts.length === 1 ? 'result' : 'results'} for{' '}
+          <strong>&ldquo;{activeSearch}&rdquo;</strong>
+        </p>
+      )}
+
+      {isLoading ? (
+        <LoadingSpinner label="Loading published articles..." />
+      ) : error ? (
+        <ErrorMessage message={error} onRetry={fetchFeed} />
+      ) : (
+        <PostList
+          posts={posts}
+          emptyMessage={
+            activeSearch
+              ? `No published articles matched "${activeSearch}".`
+              : 'No published articles yet. Check back soon!'
+          }
+        />
+      )}
+    </>
+  );
+};
+
+export default ArticlesFeed;
