@@ -99,7 +99,7 @@ const Register = () => {
   return (
     <AuthForm
       title="Create your account"
-      subtitle="Join developers sharing technical writing on WriteSpace."
+      subtitle="Join developers sharing technical writing on The WriteSpace."
       submitLabel="Create account"
       fields={REGISTER_FIELDS}
       values={values}

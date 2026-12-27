@@ -19,7 +19,7 @@ const Navbar = () => {
           <span className="brand-mark" aria-hidden="true">
             W
           </span>
-          <span className="brand-name">WriteSpace</span>
+          <span className="brand-name">The WriteSpace</span>
         </Link>
 
         <nav className="nav-links" aria-label="Primary navigation">

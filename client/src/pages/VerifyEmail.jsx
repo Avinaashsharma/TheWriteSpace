@@ -101,7 +101,7 @@ const VerifyEmail = () => {
       <div className="auth-card">
         <div className="auth-header">
           <h1>Verify your email</h1>
-          <p>Enter the 6-digit code sent to your inbox to activate your WriteSpace account.</p>
+          <p>Enter the 6-digit code sent to your inbox to activate your TheWriteSpace account.</p>
         </div>
 
         <ErrorMessage message={error} />

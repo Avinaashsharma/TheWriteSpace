@@ -12,7 +12,7 @@ const Footer = () => {
             <span className="brand-mark brand-mark-lime" aria-hidden="true">
               W
             </span>
-            <span className="footer-wordmark">WriteSpace</span>
+            <span className="footer-wordmark">The WriteSpace</span>
           </Link>
           <p className="footer-desc">
             A developer-first blogging and publishing platform built for clean Markdown writing and syntax-highlighted code.
@@ -47,7 +47,7 @@ const Footer = () => {
 
       <div className="footer-bottom">
         <div className="container footer-bottom-inner">
-          <p className="footer-brand">WriteSpace — Developer Publishing Platform</p>
+          <p className="footer-brand">The WriteSpace — Developer Publishing Platform</p>
           <p className="footer-note">Built on the MERN stack</p>
         </div>
       </div>

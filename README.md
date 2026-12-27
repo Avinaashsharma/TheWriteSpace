@@ -1,6 +1,6 @@
-# WriteSpace
+# TheWriteSpace
 
-WriteSpace is a full-stack developer blogging and publishing platform inspired by Hashnode, built on the **MERN stack** (MongoDB, Express.js, React, and Node.js) using JavaScript ES modules.
+TheWriteSpace is a full-stack developer blogging and publishing platform, built on the **MERN stack** (MongoDB, Express.js, React, and Node.js) using JavaScript ES modules.
 
 It pairs a responsive editorial landing page and searchable public article feed with a split-pane Markdown editor, syntax-highlighted code rendering, draft/published workflows, author profiles, and JWT authentication with **Brevo email OTP verification**.
 
@@ -58,7 +58,7 @@ It pairs a responsive editorial landing page and searchable public article feed 
 ## Folder Structure
 
 ```text
-WriteSpace/
+TheTheWriteSpace/
 ├── client/                         # React + Vite frontend
 │   ├── public/
 │   │   ├── _redirects              # Netlify SPA rewrite rule
@@ -146,7 +146,7 @@ WriteSpace/
 
 ## Installation & Setup
 
-1. Clone or download the repository and open the `WriteSpace` directory.
+1. Clone or download the repository and open the `TheWriteSpace` directory.
 
 2. Install **backend** dependencies:
    ```bash
@@ -188,26 +188,26 @@ Based on [`server/.env.example`](server/.env.example):
 PORT=5000
 NODE_ENV=development
 # Local MongoDB Community Server or MongoDB Atlas connection string
-MONGO_URI=mongodb://127.0.0.1:27017/writespace
+MONGO_URI=mongodb://127.0.0.1:27017/TheWriteSpace
 CLIENT_URL=http://localhost:5173
 JWT_SECRET=your_jwt_secret_key
 JWT_EXPIRES_IN=7d
 BREVO_API_KEY=your_brevo_api_key
 BREVO_SENDER_EMAIL=verified_sender@yourdomain.com
-BREVO_SENDER_NAME=WriteSpace
+BREVO_SENDER_NAME=TheWriteSpace
 ```
 
 | Variable | Required | Description |
 |---|---|---|
 | `PORT` | No | API server port (defaults to `5000`) |
 | `NODE_ENV` | No | Runtime mode (`development`, `production`, or `test`) |
-| `MONGO_URI` | Yes | MongoDB connection string. For Atlas URIs, include a database name before `?` (e.g. `/writespace`) so Mongoose does not default to `test`. |
+| `MONGO_URI` | Yes | MongoDB connection string. For Atlas URIs, include a database name before `?` (e.g. `/TheWriteSpace`) so Mongoose does not default to `test`. |
 | `CLIENT_URL` | No | Allowed CORS origin(s) for browser requests; supports a comma-separated list (defaults to `http://localhost:5173`). |
 | `JWT_SECRET` | Yes | Secret key used to sign and verify JWTs |
 | `JWT_EXPIRES_IN` | No | Token lifetime passed to `jsonwebtoken` (defaults to `7d`) |
 | `BREVO_API_KEY` | Yes (for signup/OTP) | Brevo API key for transactional emails |
 | `BREVO_SENDER_EMAIL` | Yes (for signup/OTP) | Verified sender email address in Brevo |
-| `BREVO_SENDER_NAME` | No | Display name for OTP emails (defaults to `WriteSpace`) |
+| `BREVO_SENDER_NAME` | No | Display name for OTP emails (defaults to `TheWriteSpace`) |
 
 ### Frontend (`client/.env`)
 
@@ -247,7 +247,7 @@ Start the backend and frontend in separate terminals from the project root:
 
 ### Running Backend Automated Tests
 
-The test suites in `server/tests/` require a local MongoDB instance running on `127.0.0.1:27017`. They use isolated temporary databases (`writespace_otp_test_<pid>` and `writespace_test_<pid>`) and intercept `api.brevo.com` calls without sending real emails:
+The test suites in `server/tests/` require a local MongoDB instance running on `127.0.0.1:27017`. They use isolated temporary databases (`TheWriteSpace_otp_test_<pid>` and `TheWriteSpace_test_<pid>`) and intercept `api.brevo.com` calls without sending real emails:
 
 ```bash
 cd server
@@ -339,7 +339,7 @@ This repository includes deployment configuration files for free-tier hosting (n
 
 1. **Database — MongoDB Atlas (M0 Free Tier)**
    - Create an Atlas cluster, configure a database user, and add your network access rules (e.g. `0.0.0.0/0` for platforms with dynamic outbound IPs, paired with a strong database password).
-   - Include your chosen database name before `?` in `MONGO_URI` (for example, `.../writespace?ssl=true&...`).
+   - Include your chosen database name before `?` in `MONGO_URI` (for example, `.../TheWriteSpace?ssl=true&...`).
 
 2. **Backend — Render (`render.yaml`)**
    - Deploy as a Node Web Service using [`render.yaml`](render.yaml) (root directory `server`, build `npm install`, start `npm start`, health check `/api/health`).
@@ -352,4 +352,4 @@ This repository includes deployment configuration files for free-tier hosting (n
    - SPA fallback rewrites are already configured in [`client/vercel.json`](client/vercel.json) (Vercel) and [`client/public/_redirects`](client/public/_redirects) (Netlify).
    - Set `VITE_API_URL` to your deployed backend API URL (e.g. `https://<your-service>.onrender.com/api`).
    - Confirm the backend's `CLIENT_URL` matches the deployed frontend origin.
-"# WriteSpace" 
+"# TheWriteSpace" 

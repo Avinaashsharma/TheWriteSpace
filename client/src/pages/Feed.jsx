@@ -100,7 +100,7 @@ const Feed = () => {
               <span className="hero-highlight">Publish for developers.</span>
             </h1>
             <p className="hero-subtitle">
-              WriteSpace gives engineers a clean home to draft tutorials, embed syntax-highlighted
+             The WriteSpace gives engineers a clean home to draft tutorials, embed syntax-highlighted
               code blocks, organize articles by topic, and share technical writing with the world.
             </p>
 
@@ -224,7 +224,7 @@ const Feed = () => {
               <span className="eyebrow">For Readers</span>
               <h3>Browse tutorials by technology tag.</h3>
               <p>
-                Jump straight into JavaScript, React, Node.js, MongoDB, and every active topic published on WriteSpace.
+                Jump straight into JavaScript, React, Node.js, MongoDB, and every active topic published on The WriteSpace.
               </p>
               <Link to="/tags" className="btn btn-secondary btn-sm">
                 Explore All Tags &rarr;

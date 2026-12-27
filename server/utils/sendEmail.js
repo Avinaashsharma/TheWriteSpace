@@ -35,18 +35,18 @@ export const sendOtpEmail = async ({ toEmail, toName, otp, expiresInMinutes = 10
       name: senderName,
     },
     to: [{ email: toEmail, name: toName || toEmail }],
-    subject: 'Verify your WriteSpace email address',
+    subject: 'Verify your TheWriteSpace email address',
     htmlContent: `
       <div style="font-family: Arial, sans-serif; color: #12271f; max-width: 520px; margin: 0 auto; padding: 24px; border: 1px solid #e7e4d8; border-radius: 12px; background: #faf8f1;">
-        <h2 style="margin: 0 0 12px; color: #163c2e;">Verify your WriteSpace email</h2>
+        <h2 style="margin: 0 0 12px; color: #163c2e;">Verify your TheWriteSpace email</h2>
         <p style="margin: 0 0 16px; line-height: 1.6;">Hi ${safeName},</p>
-        <p style="margin: 0 0 16px; line-height: 1.6;">Use the 6-digit verification code below to activate your WriteSpace account:</p>
+        <p style="margin: 0 0 16px; line-height: 1.6;">Use the 6-digit verification code below to activate your TheWriteSpace account:</p>
         <div style="margin: 20px 0; padding: 16px; text-align: center; background: #163c2e; color: #c8ee6b; font-size: 28px; font-weight: 700; letter-spacing: 8px; border-radius: 8px;">
           ${safeOtp}
         </div>
-        <p style="margin: 0 0 12px; font-size: 14px; color: #5b6b60;">This code expires in ${expiresInMinutes} minutes. If you did not create a WriteSpace account, you can safely ignore this email.</p>
+        <p style="margin: 0 0 12px; font-size: 14px; color: #5b6b60;">This code expires in ${expiresInMinutes} minutes. If you did not create a TheWriteSpace account, you can safely ignore this email.</p>
       </div>
     `,
-    textContent: `Hi ${toName || 'there'},\n\nYour WriteSpace verification code is: ${otp}\n\nThis code expires in ${expiresInMinutes} minutes.\n\nIf you did not create a WriteSpace account, you can safely ignore this email.`,
+    textContent: `Hi ${toName || 'there'},\n\nYour TheWriteSpace verification code is: ${otp}\n\nThis code expires in ${expiresInMinutes} minutes.\n\nIf you did not create a TheWriteSpace account, you can safely ignore this email.`,
   });
 };

@@ -69,7 +69,7 @@ const Login = () => {
   return (
     <AuthForm
       title="Welcome back"
-      subtitle="Log in to your WriteSpace account."
+      subtitle="Log in to your TheWriteSpace account."
       submitLabel="Log in"
       fields={LOGIN_FIELDS}
       values={values}
@@ -94,7 +94,7 @@ const Login = () => {
         ) : null
       }
       isSubmitting={isSubmitting}
-      footerText="New to WriteSpace?"
+      footerText="New to The WriteSpace?"
       footerLinkText="Create an account"
       footerLinkTo="/register"
     />
