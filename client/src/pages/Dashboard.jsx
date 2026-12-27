@@ -4,6 +4,7 @@ import api, { getApiErrorMessage } from '../api/axios';
 import { formatPublishDate } from '../components/common/AuthorAvatar';
 import ErrorMessage from '../components/common/ErrorMessage';
 import LoadingSpinner from '../components/common/LoadingSpinner';
+import { formatCompactNumber } from '../components/post/LikeButton';
 import TagPill from '../components/post/TagPill';
 import useAuth from '../hooks/useAuth';
 
@@ -15,6 +16,7 @@ const Dashboard = () => {
   const [error, setError] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
+  const [failedCoverIds, setFailedCoverIds] = useState(() => new Set());
 
   const fetchMyPosts = useCallback(async () => {
     setIsLoading(true);
@@ -124,69 +126,106 @@ const Dashboard = () => {
             const isDeleting = deletingId === post._id;
             const postHref =
               post.status === 'published' ? `/post/${post.slug}` : `/editor/${post._id}`;
+            const showCover = Boolean(post.coverImage) && !failedCoverIds.has(post._id);
 
             return (
-              <article key={post._id} className="dashboard-card">
-                <div className="dashboard-card-body">
-                  <div className="dashboard-meta">
-                    <span className={`status-badge status-${post.status}`}>{post.status}</span>
-                    <span>Updated {formatPublishDate(post.updatedAt || post.createdAt)}</span>
-                  </div>
-
-                  <Link to={postHref} className="post-card-link">
-                    <h2 className="post-card-title">{post.title}</h2>
-                  </Link>
-
-                  {post.excerpt && <p className="post-card-excerpt">{post.excerpt}</p>}
-
-                  {post.tags?.length > 0 && (
-                    <div className="tag-list">
-                      {post.tags.map((tag) =>
-                        post.status === 'published' ? (
-                          <TagPill key={tag._id || tag.slug} tag={tag} />
-                        ) : (
-                          <span key={tag._id || tag.slug} className="tag-pill">
-                            #{tag.name}
+              <article key={post._id} className={`dashboard-card is-${post.status}`}>
+                <div className="dashboard-card-top">
+                  <div className="dashboard-card-body">
+                    <div className="dashboard-meta">
+                      <span className={`status-badge status-${post.status}`}>{post.status}</span>
+                      <span>Updated {formatPublishDate(post.updatedAt || post.createdAt)}</span>
+                      {post.status === 'published' && (
+                        <div className="dashboard-stats" aria-label="Post engagement">
+                          <span className="dashboard-stat" title="Hearts">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                            </svg>
+                            {formatCompactNumber(post.likesCount || 0)}
                           </span>
-                        )
+                          <span className="dashboard-stat" title="Comments">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                            </svg>
+                            {formatCompactNumber(post.commentsCount || 0)}
+                          </span>
+                        </div>
                       )}
                     </div>
+
+                    <Link to={postHref} className="post-card-link">
+                      <h2 className="post-card-title">{post.title}</h2>
+                      {post.excerpt && <p className="post-card-excerpt">{post.excerpt}</p>}
+                    </Link>
+                  </div>
+
+                  {showCover && (
+                    <Link to={postHref} className="dashboard-cover-wrap" tabIndex={-1}>
+                      <img
+                        src={post.coverImage}
+                        alt={post.title}
+                        className="dashboard-cover"
+                        loading="lazy"
+                        onError={() =>
+                          setFailedCoverIds((prev) => new Set(prev).add(post._id))
+                        }
+                      />
+                    </Link>
                   )}
                 </div>
 
-                <div className="dashboard-actions">
-                  <Link to={`/editor/${post._id}`} className="btn btn-secondary btn-sm">
-                    Edit
-                  </Link>
+                <div className="dashboard-card-footer">
+                  <div className="tag-list">
+                    {post.tags?.map((tag) =>
+                      post.status === 'published' ? (
+                        <TagPill key={tag._id || tag.slug} tag={tag} />
+                      ) : (
+                        <span key={tag._id || tag.slug} className="tag-pill">
+                          {tag.name}
+                        </span>
+                      )
+                    )}
+                  </div>
 
-                  {isConfirming ? (
-                    <div className="confirm-delete-group">
+                  <div className="dashboard-actions">
+                    {post.status === 'published' && (
+                      <Link to={`/post/${post.slug}`} className="btn btn-ghost btn-sm">
+                        View &rarr;
+                      </Link>
+                    )}
+                    <Link to={`/editor/${post._id}`} className="btn btn-secondary btn-sm">
+                      Edit
+                    </Link>
+
+                    {isConfirming ? (
+                      <div className="confirm-delete-group">
+                        <button
+                          type="button"
+                          className="btn btn-danger btn-sm"
+                          disabled={isDeleting}
+                          onClick={() => handleDelete(post._id)}
+                        >
+                          {isDeleting ? 'Deleting...' : 'Confirm delete'}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm"
+                          disabled={isDeleting}
+                          onClick={() => setConfirmDeleteId(null)}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
                       <button
                         type="button"
-                        className="btn btn-danger btn-sm"
-                        disabled={isDeleting}
-                        onClick={() => handleDelete(post._id)}
+                        className="btn btn-danger-outline btn-sm"
+                        onClick={() => setConfirmDeleteId(post._id)}
                       >
-                        {isDeleting ? 'Deleting...' : 'Confirm delete'}
+                        Delete
                       </button>
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-sm"
-                        disabled={isDeleting}
-                        onClick={() => setConfirmDeleteId(null)}
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      className="btn btn-danger-outline btn-sm"
-                      onClick={() => setConfirmDeleteId(post._id)}
-                    >
-                      Delete
-                    </button>
-                  )}
+                    )}
+                  </div>
                 </div>
               </article>
             );
