@@ -352,3 +352,4 @@ This repository includes deployment configuration files for free-tier hosting (n
    - SPA fallback rewrites are already configured in [`client/vercel.json`](client/vercel.json) (Vercel) and [`client/public/_redirects`](client/public/_redirects) (Netlify).
    - Set `VITE_API_URL` to your deployed backend API URL (e.g. `https://<your-service>.onrender.com/api`).
    - Confirm the backend's `CLIENT_URL` matches the deployed frontend origin.
+"# WriteSpace" 
