@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { isValidHttpUrl } from '../../api/axios';
 
 const AuthorAvatar = ({ name = 'User', avatarUrl = '', size = 'md' }) => {
   const [imgFailed, setImgFailed] = useState(false);
@@ -33,6 +34,49 @@ export const formatPublishDate = (isoDate) => {
     day: 'numeric',
     year: 'numeric',
   }).format(new Date(isoDate));
+};
+
+const KNOWN_HOSTS = [
+  ['linkedin.com', 'LinkedIn'],
+  ['github.com', 'GitHub'],
+  ['x.com', 'X'],
+  ['twitter.com', 'Twitter'],
+  ['youtube.com', 'YouTube'],
+  ['instagram.com', 'Instagram'],
+  ['medium.com', 'Medium'],
+  ['hashnode.com', 'Hashnode'],
+];
+
+const getLinkLabel = (link) => {
+  if (link.label?.trim()) return link.label.trim();
+  try {
+    const host = new URL(link.url).hostname.replace(/^www\./i, '').toLowerCase();
+    const known = KNOWN_HOSTS.find(([domain]) => host === domain || host.endsWith(`.${domain}`));
+    return known ? known[1] : host;
+  } catch {
+    return 'Website';
+  }
+};
+
+export const AuthorLinks = ({ links = [] }) => {
+  const safeLinks = (links || []).filter((link) => link?.url?.trim() && isValidHttpUrl(link.url));
+  if (safeLinks.length === 0) return null;
+
+  return (
+    <div className="author-links">
+      {safeLinks.map((link, idx) => (
+        <a
+          key={`${link.url}-${idx}`}
+          href={link.url.trim()}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="author-link-pill"
+        >
+          {getLinkLabel(link)} <span aria-hidden="true">&#8599;</span>
+        </a>
+      ))}
+    </div>
+  );
 };
 
 export default AuthorAvatar;

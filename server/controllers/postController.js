@@ -5,8 +5,31 @@ import { escapeRegex, generateUniqueSlug } from '../utils/slugify.js';
 import { isValidHttpUrl } from '../utils/validateUrl.js';
 
 const VALID_STATUSES = ['draft', 'published'];
-const AUTHOR_FIELDS = 'name bio avatarUrl';
+const AUTHOR_FIELDS = 'name bio avatarUrl socialLinks';
 const TAG_FIELDS = 'name slug';
+const BLOCKED_TAGS = new Set([
+  'fuck',
+  'f*ck',
+  'sex',
+  'sexy',
+  's*x',
+  's*xy',
+  'porn',
+  'po*n',
+  'lund',
+  'chut',
+  'bsdk',
+  'bkl',
+  'condom',
+  'choot',
+]);
+
+const isBlockedTag = (rawTag) => {
+  const normalized = rawTag.replace(/^#+/, '').trim().toLowerCase();
+  if (!normalized) return false;
+  if (BLOCKED_TAGS.has(normalized)) return true;
+  return normalized.split(/[\s\-_]+/).some((part) => BLOCKED_TAGS.has(part));
+};
 
 const stripMarkdown = (markdown) =>
   markdown
@@ -37,6 +60,16 @@ const resolveTagIds = async (tagsInput) => {
     const err = new Error('Tags must be an array or comma-separated string');
     err.statusCode = 400;
     throw err;
+  }
+
+  // Reject blocked tags before querying or creating any tag documents.
+  for (const rawItem of items) {
+    const rawValue = typeof rawItem === 'object' && rawItem !== null ? rawItem.name ?? rawItem._id : rawItem;
+    if (typeof rawValue === 'string' && isBlockedTag(rawValue)) {
+      const err = new Error('One or more tags are not allowed.');
+      err.statusCode = 400;
+      throw err;
+    }
   }
 
   const tagIds = [];

@@ -1,13 +1,22 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import api, { getApiErrorMessage } from '../api/axios';
 import ErrorMessage from '../components/common/ErrorMessage';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 
+const TOP_TAGS_LIMIT = 9;
+
 const Tags = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeSearch = searchParams.get('search') || '';
+  const [searchInput, setSearchInput] = useState(activeSearch);
   const [tags, setTags] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    setSearchInput(activeSearch);
+  }, [activeSearch]);
 
   const fetchTags = useCallback(async () => {
     setIsLoading(true);
@@ -26,6 +35,26 @@ const Tags = () => {
     fetchTags();
   }, [fetchTags]);
 
+  const query = searchInput.trim().replace(/^#/, '').toLowerCase();
+  const filteredTags = query
+    ? tags.filter(
+        (tag) => tag.name.toLowerCase().includes(query) || tag.slug.toLowerCase().includes(query)
+      )
+    : tags;
+  const visibleTags = query ? filteredTags : filteredTags.slice(0, TOP_TAGS_LIMIT);
+  const hasMoreTags = !query && tags.length > TOP_TAGS_LIMIT;
+
+  const handleSearchSubmit = (event) => {
+    event.preventDefault();
+    const trimmed = searchInput.trim();
+    setSearchParams(trimmed ? { search: trimmed } : {});
+  };
+
+  const handleClearSearch = () => {
+    setSearchInput('');
+    setSearchParams({});
+  };
+
   return (
     <div className="container page-section">
       <Link to="/" className="back-link">
@@ -34,8 +63,49 @@ const Tags = () => {
 
       <header className="tag-page-header">
         <h1>Topics &amp; Tags</h1>
-        <p>Browse published developer articles organized by technology and topic.</p>
+        <p>Browse top developer topics or search above to find any published tag.</p>
       </header>
+
+      <div className="feed-toolbar">
+        <form className="search-bar" onSubmit={handleSearchSubmit} role="search">
+          <input
+            type="search"
+            value={searchInput}
+            onChange={(event) => {
+              const nextValue = event.target.value;
+              setSearchInput(nextValue);
+              if (activeSearch && nextValue === '') {
+                setSearchParams({});
+              }
+            }}
+            placeholder="Search tags (e.g. react, nodejs)..."
+            aria-label="Search tags"
+          />
+          <button type="submit" className="btn btn-primary">
+            Search
+          </button>
+          {(searchInput || activeSearch) && (
+            <button type="button" className="btn btn-secondary" onClick={handleClearSearch}>
+              Clear
+            </button>
+          )}
+        </form>
+      </div>
+
+      {query && !isLoading && !error && (
+        <p className="results-summary" style={{ marginBottom: '1rem' }}>
+          Showing {filteredTags.length} {filteredTags.length === 1 ? 'tag' : 'tags'} for{' '}
+          <strong>&ldquo;{searchInput.trim()}&rdquo;</strong>
+        </p>
+      )}
+
+      {!query && !isLoading && !error && tags.length > 0 && (
+        <p className="results-summary" style={{ marginBottom: '1rem' }}>
+          {hasMoreTags
+            ? `Top ${TOP_TAGS_LIMIT} tags (out of ${tags.length}) — search above to find more topics.`
+            : 'Top tags — search above to find specific topics.'}
+        </p>
+      )}
 
       {isLoading ? (
         <LoadingSpinner label="Loading tags..." />
@@ -45,9 +115,13 @@ const Tags = () => {
         <div className="empty-state">
           <p>No published tags yet.</p>
         </div>
+      ) : visibleTags.length === 0 ? (
+        <div className="empty-state">
+          <p>No tags matched &ldquo;{searchInput.trim()}&rdquo;.</p>
+        </div>
       ) : (
         <div className="tags-grid">
-          {tags.map((tag) => (
+          {visibleTags.map((tag) => (
             <Link key={tag._id} to={`/tag/${tag.slug}`} className="tag-directory-card">
               <span className="tag-directory-name">#{tag.name}</span>
               <span className="tag-directory-count">

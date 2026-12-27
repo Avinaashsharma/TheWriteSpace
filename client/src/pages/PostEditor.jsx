@@ -11,6 +11,8 @@ const parseTagList = (raw) =>
     .map((item) => item.trim().toLowerCase())
     .filter(Boolean);
 
+const toTagKey = (tags) => [...new Set(tags)].sort().join(',');
+
 const PostEditor = () => {
   const { id } = useParams();
   const isEditMode = Boolean(id);
@@ -23,6 +25,7 @@ const PostEditor = () => {
   const [tagsInput, setTagsInput] = useState('');
   const [currentStatus, setCurrentStatus] = useState('draft');
   const [existingSlug, setExistingSlug] = useState('');
+  const [savedSnapshot, setSavedSnapshot] = useState(null);
   const [availableTags, setAvailableTags] = useState([]);
 
   const [isLoading, setIsLoading] = useState(isEditMode);
@@ -42,6 +45,7 @@ const PostEditor = () => {
       setTagsInput('');
       setCurrentStatus('draft');
       setExistingSlug('');
+      setSavedSnapshot(null);
       setIsLoading(false);
     } else {
       setIsLoading(true);
@@ -69,12 +73,22 @@ const PostEditor = () => {
           setLoadError('Post not found or you are not authorized to edit it.');
           return;
         }
-        setTitle(existing.title || '');
-        setContent(existing.content || '');
-        setCoverImage(existing.coverImage || '');
-        setTagsInput((existing.tags || []).map((tag) => tag.name).join(', '));
+        const loadedTitle = existing.title || '';
+        const loadedContent = existing.content || '';
+        const loadedCover = existing.coverImage || '';
+        const loadedTagNames = (existing.tags || []).map((tag) => tag.name.toLowerCase());
+        setTitle(loadedTitle);
+        setContent(loadedContent);
+        setCoverImage(loadedCover);
+        setTagsInput(loadedTagNames.join(', '));
         setCurrentStatus(existing.status || 'draft');
         setExistingSlug(existing.slug || '');
+        setSavedSnapshot({
+          title: loadedTitle.trim(),
+          content: loadedContent,
+          coverImage: loadedCover.trim(),
+          tagKey: toTagKey(loadedTagNames),
+        });
       }
     } catch (err) {
       if (isEditMode) {
@@ -127,6 +141,12 @@ const PostEditor = () => {
         : await api.post('/posts', payload);
 
       const savedPost = data.post;
+      setSavedSnapshot({
+        title: title.trim(),
+        content,
+        coverImage: coverImage.trim(),
+        tagKey: toTagKey(activeTags),
+      });
       if (savedPost?.status === 'published' && savedPost?.slug) {
         navigate(`/post/${savedPost.slug}`);
       } else {
@@ -159,6 +179,14 @@ const PostEditor = () => {
   }
 
   const isBusy = Boolean(submittingStatus);
+  const hasPublishedChanges =
+    Boolean(savedSnapshot) &&
+    isEditMode &&
+    currentStatus === 'published' &&
+    (title.trim() !== savedSnapshot.title ||
+      content !== savedSnapshot.content ||
+      coverImage.trim() !== savedSnapshot.coverImage ||
+      toTagKey(activeTags) !== savedSnapshot.tagKey);
 
   return (
     <div className="container editor-page page-section">
@@ -191,7 +219,7 @@ const PostEditor = () => {
           </button>
           <button
             type="button"
-            className="btn btn-primary"
+            className={`btn btn-primary ${hasPublishedChanges ? 'btn-unsaved' : ''}`}
             disabled={isBusy}
             onClick={() => handleSave('published')}
           >

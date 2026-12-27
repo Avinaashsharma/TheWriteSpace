@@ -8,6 +8,16 @@ const userSchema = new mongoose.Schema(
     password: { type: String, required: true, select: false },
     bio: { type: String, maxlength: 200, default: '' },
     avatarUrl: { type: String, default: '' },
+    socialLinks: {
+      type: [
+        {
+          label: { type: String, trim: true, maxlength: 40, default: '' },
+          url: { type: String, trim: true, required: true },
+          _id: false,
+        },
+      ],
+      default: [],
+    },
     // No schema default so legacy users created before email verification (missing field) stay accessible.
     // Registration explicitly sets isVerified: false.
     isVerified: { type: Boolean },

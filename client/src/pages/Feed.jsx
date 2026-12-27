@@ -101,8 +101,9 @@ const Feed = () => {
               <span className="hero-word-underline">Write</span> in{' '}
               <span className="hero-mobile-sm">Markdown.</span>{' '}
               <span className="hero-highlight">
-                <span className="hero-word-underline is-second">Publish</span> for{' '}
-                <span className="hero-mobile-sm">developers.</span>
+                <span className="hero-word-underline is-second">Publish</span>{' '}
+                <span className="hero-mobile-sm">for</span>{' '}
+                <span className="hero-mobile-xs">developers.</span>
               </span>
             </h1>
             <p className="hero-subtitle">

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import User from '../models/User.js';
-import { isValidHttpUrl } from '../utils/validateUrl.js';
+import { isValidAvatarUrl, isValidHttpUrl } from '../utils/validateUrl.js';
 
 const serverDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const testPort = '5069';
@@ -182,6 +182,156 @@ describe('WriteSpace security and regression fixes', () => {
     });
     assert.equal(clearProfileAvatar.status, 200);
     assert.equal(clearProfileAvatar.data.user.avatarUrl, '');
+  });
+
+  test('avatar accepts safe PNG/JPEG/WebP data URLs and blocks SVG, spoofed bytes, and oversized payloads', async () => {
+    // 1x1 transparent PNG
+    const validPng =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+    const svgData = `data:image/svg+xml;base64,${Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>').toString('base64')}`;
+    const spoofedPng = `data:image/png;base64,${Buffer.from('<script>alert(1)</script>').toString('base64')}`;
+    const oversizedPng = `data:image/png;base64,${Buffer.concat([
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      Buffer.alloc(160_000),
+    ]).toString('base64')}`;
+
+    assert.equal(isValidAvatarUrl(validPng), true);
+    assert.equal(isValidAvatarUrl(svgData), false);
+    assert.equal(isValidAvatarUrl(spoofedPng), false);
+    assert.equal(isValidAvatarUrl(oversizedPng), false);
+    assert.equal(isValidHttpUrl(validPng), false);
+
+    // coverImage must still reject data URLs
+    const badCover = await apiRequest('/api/posts', {
+      method: 'POST',
+      token: aliceToken,
+      body: { title: 'Data Cover', content: 'Body', coverImage: validPng, status: 'draft' },
+    });
+    assert.equal(badCover.status, 400);
+
+    for (const badAvatar of [svgData, spoofedPng, oversizedPng]) {
+      const res = await apiRequest('/api/users/me', {
+        method: 'PUT',
+        token: aliceToken,
+        body: { avatarUrl: badAvatar },
+      });
+      assert.equal(res.status, 400);
+    }
+
+    const okRes = await apiRequest('/api/users/me', {
+      method: 'PUT',
+      token: aliceToken,
+      body: { avatarUrl: validPng },
+    });
+    assert.equal(okRes.status, 200);
+    assert.equal(okRes.data.user.avatarUrl, validPng);
+
+    // Clear after assertion
+    const resetRes = await apiRequest('/api/users/me', {
+      method: 'PUT',
+      token: aliceToken,
+      body: { avatarUrl: '' },
+    });
+    assert.equal(resetRes.status, 200);
+  });
+
+  test('socialLinks validates HTTP(S) URLs, caps count/label, and returns on profile and published post', async () => {
+    for (const badPayload of [
+      'not-an-array',
+      [{ label: 'Bad', url: 'javascript:alert(1)' }],
+      [{ label: 'Data', url: 'data:text/html,hi' }],
+      [{ label: 'No URL', url: '' }],
+      [{ label: 'x'.repeat(41), url: 'https://example.com' }],
+      Array.from({ length: 6 }, (_, i) => ({ label: `L${i}`, url: `https://example.com/${i}` })),
+    ]) {
+      const badRes = await apiRequest('/api/users/me', {
+        method: 'PUT',
+        token: aliceToken,
+        body: { socialLinks: badPayload },
+      });
+      assert.equal(badRes.status, 400);
+    }
+
+    const links = [
+      { label: 'GitHub', url: 'https://github.com/alice' },
+      { label: '', url: 'https://www.linkedin.com/in/alice' },
+    ];
+    const saveRes = await apiRequest('/api/users/me', {
+      method: 'PUT',
+      token: aliceToken,
+      body: { socialLinks: links },
+    });
+    assert.equal(saveRes.status, 200);
+    assert.deepEqual(saveRes.data.user.socialLinks, links);
+
+    const profileRes = await apiRequest(`/api/users/${aliceId}`);
+    assert.equal(profileRes.status, 200);
+    assert.deepEqual(profileRes.data.user.socialLinks, links);
+
+    const pubPost = await apiRequest('/api/posts', {
+      method: 'POST',
+      token: aliceToken,
+      body: { title: 'Post With Author Links', content: 'Body', status: 'published' },
+    });
+    assert.equal(pubPost.status, 201);
+    const detailRes = await apiRequest(`/api/posts/${pubPost.data.post.slug}`);
+    assert.equal(detailRes.status, 200);
+    assert.deepEqual(detailRes.data.post.author.socialLinks, links);
+
+    // Clean up test post and links
+    await apiRequest(`/api/posts/${pubPost.data.post._id}`, { method: 'DELETE', token: aliceToken });
+    await apiRequest('/api/users/me', { method: 'PUT', token: aliceToken, body: { socialLinks: [] } });
+  });
+
+  test('blocked tags are rejected case-insensitively on create and update without creating orphan tags', async () => {
+    const blockedSamples = [
+      'fuck',
+      'FUCK',
+      'f*ck',
+      'F*CK',
+      'sex',
+      'SeXy',
+      's*x',
+      'S*XY',
+      'porn',
+      'Po*n',
+      'LUND',
+      'chut',
+      'BSDK',
+      'bkl',
+      'Condom',
+      'CHOOT',
+      '#FuCk',
+      'my-bkl-tag',
+    ];
+
+    for (const badTag of blockedSamples) {
+      const createRes = await apiRequest('/api/posts', {
+        method: 'POST',
+        token: aliceToken,
+        body: { title: 'Blocked Tag Post', content: 'Body', tags: ['safe-pre-tag', badTag], status: 'draft' },
+      });
+      assert.equal(createRes.status, 400, `Expected 400 for blocked tag "${badTag}"`);
+    }
+
+    const okPost = await apiRequest('/api/posts', {
+      method: 'POST',
+      token: aliceToken,
+      body: { title: 'Allowed Tag Post', content: 'Body', tags: ['javascript'], status: 'draft' },
+    });
+    assert.equal(okPost.status, 201);
+
+    const badUpdate = await apiRequest(`/api/posts/${okPost.data.post._id}`, {
+      method: 'PUT',
+      token: aliceToken,
+      body: { tags: ['javascript', 'Po*n'] },
+    });
+    assert.equal(badUpdate.status, 400);
+
+    await apiRequest(`/api/posts/${okPost.data.post._id}`, { method: 'DELETE', token: aliceToken });
+    // Ensure pre-check prevented creating the accompanying tag before throwing
+    const orphanCount = await mongoose.connection.db.collection('tags').countDocuments({ name: 'safe-pre-tag' });
+    assert.equal(orphanCount, 0);
   });
 
   test('GET /api/tags hides draft-only tags and updates counts on publish/delete', async () => {

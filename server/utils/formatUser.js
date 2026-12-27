@@ -7,6 +7,7 @@ const formatUser = (user) => ({
   email: user.email,
   bio: user.bio,
   avatarUrl: user.avatarUrl,
+  socialLinks: user.socialLinks || [],
   isVerified: user.isVerified !== false,
   createdAt: user.createdAt,
   updatedAt: user.updatedAt,

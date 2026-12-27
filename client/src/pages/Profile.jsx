@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api, { getApiErrorMessage } from '../api/axios';
-import AuthorAvatar, { formatPublishDate } from '../components/common/AuthorAvatar';
+import AuthorAvatar, { AuthorLinks, formatPublishDate } from '../components/common/AuthorAvatar';
 import ErrorMessage from '../components/common/ErrorMessage';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 import PostList from '../components/post/PostList';
@@ -76,6 +76,7 @@ const Profile = () => {
               Joined {formatPublishDate(profile.createdAt)} · {posts.length} published{' '}
               {posts.length === 1 ? 'post' : 'posts'}
             </p>
+            <AuthorLinks links={profile.socialLinks} />
           </div>
         </div>
 

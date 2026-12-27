@@ -49,4 +49,14 @@ export const isValidHttpUrl = (value) => {
   }
 };
 
+const MAX_AVATAR_DATA_URL_LENGTH = 200_000;
+const AVATAR_DATA_URL_REGEX = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/;
+
+export const isValidAvatarUrl = (value) => {
+  if (isValidHttpUrl(value)) return true;
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  return trimmed.length <= MAX_AVATAR_DATA_URL_LENGTH && AVATAR_DATA_URL_REGEX.test(trimmed);
+};
+
 export default api;
