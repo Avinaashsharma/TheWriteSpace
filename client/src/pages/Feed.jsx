@@ -87,6 +87,8 @@ const WORKFLOW_STEPS = [
 
 const Feed = () => {
   const { isAuthenticated } = useAuth();
+  const ctaPrefix = isAuthenticated ? 'Write a' : 'Start';
+  const ctaAnimated = isAuthenticated ? 'Post' : 'Writing';
 
   return (
     <div className="landing-page">
@@ -96,8 +98,10 @@ const Feed = () => {
           <div className="landing-hero-copy">
             <span className="hero-badge">Developer-First Publishing</span>
             <h1>
-              Write in Markdown.{' '}
-              <span className="hero-highlight">Publish for developers.</span>
+              <span className="hero-word-underline">Write</span> in Markdown.{' '}
+              <span className="hero-highlight">
+                <span className="hero-word-underline is-second">Publish</span> for developers.
+              </span>
             </h1>
             <p className="hero-subtitle">
              The WriteSpace gives engineers a clean home to draft tutorials, embed syntax-highlighted
@@ -107,11 +111,20 @@ const Feed = () => {
             <div className="hero-cta-row">
               <Link
                 to={isAuthenticated ? '/editor/new' : '/register'}
-                className="btn btn-lime btn-lg"
+                className="btn btn-lime btn-lg btn-typewriter"
               >
-                {isAuthenticated ? 'Write a Post' : 'Start Writing'} &rarr;
+                <span className="btn-typewriter-wrap">
+                  <span>{ctaPrefix}</span>
+                  <span className="btn-typewriter-label">
+                    <span className="btn-typewriter-ghost" aria-hidden="true">
+                      {ctaAnimated}
+                    </span>
+                    <span className="btn-typewriter-text">{ctaAnimated}</span>
+                  </span>
+                </span>
+                <span aria-hidden="true">&rarr;</span>
               </Link>
-              <Link to="/articles" className="btn btn-outline-light btn-lg">
+              <Link to="/articles" className="btn btn-outline-light btn-lg btn-shine">
                 Explore Articles
               </Link>
             </div>
@@ -168,8 +181,12 @@ const Feed = () => {
           </div>
 
           <div className="capability-grid">
-            {CAPABILITIES.map((item) => (
-              <article key={item.key} className="capability-card">
+            <div className="capability-hub" aria-hidden="true">
+              <span className="brand-mark capability-hub-mark">W</span>
+              <span className="capability-hub-label">The WriteSpace</span>
+            </div>
+            {CAPABILITIES.map((item, idx) => (
+              <article key={item.key} className={`capability-card capability-pos-${idx + 1}`}>
                 <div className={`capability-icon ${item.tone}`}>{item.icon}</div>
                 <h3 className="capability-title">{item.title}</h3>
                 <p className="capability-desc">{item.description}</p>
@@ -237,7 +254,7 @@ const Feed = () => {
       {/* 4. Live Public Developer Feed */}
       <section id="feed" className="landing-section">
         <div className="container">
-          <ArticlesFeed />
+          <ArticlesFeed limit={5} />
         </div>
       </section>
 

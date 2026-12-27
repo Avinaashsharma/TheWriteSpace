@@ -1,4 +1,5 @@
-import { Link, Route, Routes } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, Route, Routes, useLocation } from 'react-router-dom';
 import Footer from './components/layout/Footer';
 import Navbar from './components/layout/Navbar';
 import ProtectedRoute from './components/layout/ProtectedRoute';
@@ -15,7 +16,16 @@ import TagPage from './pages/TagPage';
 import Tags from './pages/Tags';
 import VerifyEmail from './pages/VerifyEmail';
 
-const App = () => (
+const App = () => {
+  const { pathname, hash } = useLocation();
+
+  useEffect(() => {
+    if (!hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
+  }, [pathname, hash]);
+
+  return (
   <div className="app-shell">
     <Navbar />
     <main className="main-content">
@@ -77,6 +87,7 @@ const App = () => (
     </main>
     <Footer />
   </div>
-);
+  );
+};
 
 export default App;

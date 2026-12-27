@@ -6,7 +6,7 @@ import LoadingSpinner from '../common/LoadingSpinner';
 import PostList from './PostList';
 import TagPill from './TagPill';
 
-const ArticlesFeed = ({ showHeader = true }) => {
+const ArticlesFeed = ({ showHeader = true, limit }) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeSearch = searchParams.get('search') || '';
   const [searchInput, setSearchInput] = useState(activeSearch);
@@ -61,6 +61,8 @@ const ArticlesFeed = ({ showHeader = true }) => {
     setSearchInput('');
     setSearchParams({});
   };
+
+  const visiblePosts = !activeSearch && limit ? posts.slice(0, limit) : posts;
 
   return (
     <>
@@ -127,14 +129,23 @@ const ArticlesFeed = ({ showHeader = true }) => {
       ) : error ? (
         <ErrorMessage message={error} onRetry={fetchFeed} />
       ) : (
-        <PostList
-          posts={posts}
-          emptyMessage={
-            activeSearch
-              ? `No published articles matched "${activeSearch}".`
-              : 'No published articles yet. Check back soon!'
-          }
-        />
+        <>
+          <PostList
+            posts={visiblePosts}
+            emptyMessage={
+              activeSearch
+                ? `No published articles matched "${activeSearch}".`
+                : 'No published articles yet. Check back soon!'
+            }
+          />
+          {limit && !activeSearch && posts.length > 0 && (
+            <div className="feed-view-all-bottom">
+              <Link to="/articles" className="btn btn-secondary">
+                View all articles &rarr;
+              </Link>
+            </div>
+          )}
+        </>
       )}
     </>
   );
