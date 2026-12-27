@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import useAuth from '../../hooks/useAuth';
 import AuthorAvatar from '../common/AuthorAvatar';
@@ -5,6 +6,28 @@ import AuthorAvatar from '../common/AuthorAvatar';
 const Navbar = () => {
   const { user, isAuthenticated, isLoading, logout } = useAuth();
   const { pathname } = useLocation();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  useEffect(() => {
+    setIsMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!isMenuOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setIsMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isMenuOpen]);
+
+  const handleNavClick = (event) => {
+    if (event.target.closest('a, button')) {
+      setIsMenuOpen(false);
+    }
+  };
 
   const isArticlesActive = pathname === '/articles' || pathname.startsWith('/post/');
   const isTagsActive = pathname === '/tags' || pathname.startsWith('/tag/');
@@ -22,7 +45,25 @@ const Navbar = () => {
           <span className="brand-name">The WriteSpace</span>
         </Link>
 
-        <nav className="nav-links" aria-label="Primary navigation">
+        <button
+          type="button"
+          className={`nav-toggle ${isMenuOpen ? 'is-open' : ''}`}
+          onClick={() => setIsMenuOpen((prev) => !prev)}
+          aria-expanded={isMenuOpen}
+          aria-controls="primary-navigation"
+          aria-label={isMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+        >
+          <span className="nav-toggle-bar" aria-hidden="true" />
+          <span className="nav-toggle-bar" aria-hidden="true" />
+          <span className="nav-toggle-bar" aria-hidden="true" />
+        </button>
+
+        <nav
+          id="primary-navigation"
+          className={`nav-links ${isMenuOpen ? 'is-open' : ''}`}
+          aria-label="Primary navigation"
+          onClick={handleNavClick}
+        >
           {isAuthenticated && (
             <NavLink
               to="/dashboard"

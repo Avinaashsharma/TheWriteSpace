@@ -98,9 +98,11 @@ const Feed = () => {
           <div className="landing-hero-copy">
             <span className="hero-badge">Developer-First Publishing</span>
             <h1>
-              <span className="hero-word-underline">Write</span> in Markdown.{' '}
+              <span className="hero-word-underline">Write</span> in{' '}
+              <span className="hero-mobile-sm">Markdown.</span>{' '}
               <span className="hero-highlight">
-                <span className="hero-word-underline is-second">Publish</span> for developers.
+                <span className="hero-word-underline is-second">Publish</span> for{' '}
+                <span className="hero-mobile-sm">developers.</span>
               </span>
             </h1>
             <p className="hero-subtitle">
@@ -176,7 +178,7 @@ const Feed = () => {
             <span className="eyebrow">Built for Developers</span>
             <h2 className="section-title">Everything technical writing needs, in one calm space.</h2>
             <p className="section-lead">
-              Focused publishing tools without clutter — from your first Markdown draft to your public author profile.
+              Focused publishing tools without clutter, from your first Markdown draft to your public author profile.
             </p>
           </div>
 

@@ -48,7 +48,7 @@ const Footer = () => {
       <div className="footer-bottom">
         <div className="container footer-bottom-inner">
           <p className="footer-note">Made by TheWriteSpace. All rights reserved.</p>
-          <p className="footer-brand">TheWriteSpace — Developer Publishing Platform</p>
+          <p className="footer-brand">TheWriteSpace : Developer Publishing Platform</p>
         </div>
       </div>
     </footer>
