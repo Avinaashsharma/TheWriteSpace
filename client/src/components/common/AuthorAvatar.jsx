@@ -58,6 +58,31 @@ const getLinkLabel = (link) => {
   }
 };
 
+export const CountryBadge = ({ country = '' }) => {
+  const label = country.trim();
+  if (!label) return null;
+
+  return (
+    <span className="country-badge" title={`Based in ${label}`}>
+      <svg
+        width="12"
+        height="12"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0Z" />
+        <circle cx="12" cy="10" r="3" />
+      </svg>
+      <span>{label}</span>
+    </span>
+  );
+};
+
 export const AuthorLinks = ({ links = [] }) => {
   const safeLinks = (links || []).filter((link) => link?.url?.trim() && isValidHttpUrl(link.url));
   if (safeLinks.length === 0) return null;

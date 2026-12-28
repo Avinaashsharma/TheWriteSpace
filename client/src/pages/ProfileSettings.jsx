@@ -66,6 +66,7 @@ const ProfileSettings = () => {
   const fileInputRef = useRef(null);
   const [name, setName] = useState(user?.name || '');
   const [bio, setBio] = useState(user?.bio || '');
+  const [country, setCountry] = useState(user?.country || '');
   const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl || '');
   const [socialLinks, setSocialLinks] = useState(() =>
     user?.socialLinks?.length ? user.socialLinks.map((l) => ({ label: l.label || '', url: l.url || '' })) : []
@@ -78,6 +79,7 @@ const ProfileSettings = () => {
     if (user) {
       setName(user.name || '');
       setBio(user.bio || '');
+      setCountry(user.country || '');
       setAvatarUrl(user.avatarUrl || '');
       setSocialLinks(
         user.socialLinks?.length ? user.socialLinks.map((l) => ({ label: l.label || '', url: l.url || '' })) : []
@@ -89,6 +91,7 @@ const ProfileSettings = () => {
     Boolean(user) &&
     (name.trim() !== (user.name || '').trim() ||
       bio.trim() !== (user.bio || '').trim() ||
+      country.trim() !== (user.country || '').trim() ||
       avatarUrl.trim() !== (user.avatarUrl || '').trim() ||
       JSON.stringify(normalizeLinks(socialLinks)) !== JSON.stringify(normalizeLinks(user.socialLinks)));
 
@@ -136,6 +139,11 @@ const ProfileSettings = () => {
       return;
     }
 
+    if (country.trim().length > 60) {
+      setError('Country must be 60 characters or fewer.');
+      return;
+    }
+
     if (avatarUrl.trim() && !isValidAvatarUrl(avatarUrl)) {
       setError('Avatar must be a valid http(s) URL or a PNG/JPEG/WebP image under 150 KB.');
       return;
@@ -158,6 +166,7 @@ const ProfileSettings = () => {
       const { data } = await api.put('/users/me', {
         name: name.trim(),
         bio: bio.trim(),
+        country: country.trim(),
         avatarUrl: avatarUrl.trim(),
         socialLinks: cleanedLinks,
       });
@@ -260,6 +269,20 @@ const ProfileSettings = () => {
               placeholder="Your display name"
               disabled={isSaving}
               required
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="profile-country">Country</label>
+            <input
+              id="profile-country"
+              type="text"
+              value={country}
+              onChange={(event) => setCountry(event.target.value)}
+              placeholder="e.g. India"
+              maxLength={60}
+              autoComplete="country-name"
+              disabled={isSaving}
             />
           </div>
 

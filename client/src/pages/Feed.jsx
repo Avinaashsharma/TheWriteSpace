@@ -257,7 +257,7 @@ const Feed = () => {
       {/* 4. Live Public Developer Feed */}
       <section id="feed" className="landing-section">
         <div className="container">
-          <ArticlesFeed limit={5} />
+          <ArticlesFeed limit={8} showToolbar={false} />
         </div>
       </section>
 

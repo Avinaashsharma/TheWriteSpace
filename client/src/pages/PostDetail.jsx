@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import api, { getApiErrorMessage } from '../api/axios';
-import AuthorAvatar, { AuthorLinks, formatPublishDate } from '../components/common/AuthorAvatar';
+import AuthorAvatar, { AuthorLinks, CountryBadge, formatPublishDate } from '../components/common/AuthorAvatar';
 import ErrorMessage from '../components/common/ErrorMessage';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 import MarkdownPreview from '../components/editor/MarkdownPreview';
@@ -111,6 +111,7 @@ const PostDetail = () => {
               Published on <time dateTime={post.createdAt}>{formatPublishDate(post.createdAt)}</time>
               {post.author?.bio ? ` · ${post.author.bio}` : ''}
             </p>
+            <CountryBadge country={post.author?.country} />
             <AuthorLinks links={post.author?.socialLinks} />
           </div>
           <div className="article-like-wrap">

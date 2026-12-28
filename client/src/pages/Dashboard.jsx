@@ -56,7 +56,8 @@ const Dashboard = () => {
     statusFilter === 'all' ? posts : posts.filter((post) => post.status === statusFilter);
 
   return (
-    <div className="container article-reader-container page-section">
+    <div className="articles-page-bg">
+      <div className="container article-reader-container page-section">
       <div className="page-header-row">
         <div>
           <h1 className="page-title">Publishing Dashboard</h1>
@@ -258,6 +259,7 @@ const Dashboard = () => {
           })}
         </div>
       )}
+      </div>
     </div>
   );
 };

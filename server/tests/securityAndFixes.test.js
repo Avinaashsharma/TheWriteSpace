@@ -283,6 +283,48 @@ describe('WriteSpace security and regression fixes', () => {
     await apiRequest('/api/users/me', { method: 'PUT', token: aliceToken, body: { socialLinks: [] } });
   });
 
+  test('country validates type/length and returns on profile update and public profile', async () => {
+    for (const badCountry of [42, 'x'.repeat(61)]) {
+      const badRes = await apiRequest('/api/users/me', {
+        method: 'PUT',
+        token: aliceToken,
+        body: { country: badCountry },
+      });
+      assert.equal(badRes.status, 400);
+    }
+
+    const saveRes = await apiRequest('/api/users/me', {
+      method: 'PUT',
+      token: aliceToken,
+      body: { country: 'India' },
+    });
+    assert.equal(saveRes.status, 200);
+    assert.equal(saveRes.data.user.country, 'India');
+
+    const profileRes = await apiRequest(`/api/users/${aliceId}`);
+    assert.equal(profileRes.status, 200);
+    assert.equal(profileRes.data.user.country, 'India');
+
+    const pubPost = await apiRequest('/api/posts', {
+      method: 'POST',
+      token: aliceToken,
+      body: { title: 'Post With Author Country', content: 'Body', status: 'published' },
+    });
+    assert.equal(pubPost.status, 201);
+    const detailRes = await apiRequest(`/api/posts/${pubPost.data.post.slug}`);
+    assert.equal(detailRes.status, 200);
+    assert.equal(detailRes.data.post.author.country, 'India');
+    await apiRequest(`/api/posts/${pubPost.data.post._id}`, { method: 'DELETE', token: aliceToken });
+
+    const clearRes = await apiRequest('/api/users/me', {
+      method: 'PUT',
+      token: aliceToken,
+      body: { country: '' },
+    });
+    assert.equal(clearRes.status, 200);
+    assert.equal(clearRes.data.user.country, '');
+  });
+
   test('blocked tags are rejected case-insensitively on create and update without creating orphan tags', async () => {
     const blockedSamples = [
       'fuck',

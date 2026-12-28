@@ -7,6 +7,7 @@ import { isValidAvatarUrl, isValidHttpUrl } from '../utils/validateUrl.js';
 
 const MAX_SOCIAL_LINKS = 5;
 const MAX_LINK_LABEL_LENGTH = 40;
+const MAX_COUNTRY_LENGTH = 60;
 
 /**
  * Get a user's public profile and their published posts.
@@ -17,13 +18,13 @@ export const getUserProfile = async (req, res) => {
     return res.status(400).json({ message: 'Invalid user ID' });
   }
 
-  const user = await User.findById(req.params.id).select('name bio avatarUrl socialLinks createdAt');
+  const user = await User.findById(req.params.id).select('name bio country avatarUrl socialLinks createdAt');
   if (!user) {
     return res.status(404).json({ message: 'User not found' });
   }
 
   const posts = await Post.find({ author: user._id, status: 'published' })
-    .populate('author', 'name bio avatarUrl socialLinks')
+    .populate('author', 'name bio country avatarUrl socialLinks')
     .populate('tags', 'name slug')
     .sort({ likesCount: -1, createdAt: -1 });
 
@@ -39,7 +40,7 @@ export const getUserProfile = async (req, res) => {
  * PUT /api/users/me (Protected)
  */
 export const updateMyProfile = async (req, res) => {
-  const { name, bio, avatarUrl, socialLinks } = req.body || {};
+  const { name, bio, country, avatarUrl, socialLinks } = req.body || {};
 
   if (name !== undefined) {
     if (typeof name !== 'string' || !name.trim()) {
@@ -53,6 +54,15 @@ export const updateMyProfile = async (req, res) => {
       return res.status(400).json({ message: 'Bio must be a string of 200 characters or fewer' });
     }
     req.user.bio = bio.trim();
+  }
+
+  if (country !== undefined) {
+    if (typeof country !== 'string' || country.trim().length > MAX_COUNTRY_LENGTH) {
+      return res
+        .status(400)
+        .json({ message: `Country must be a string of ${MAX_COUNTRY_LENGTH} characters or fewer` });
+    }
+    req.user.country = country.trim();
   }
 
   if (avatarUrl !== undefined) {

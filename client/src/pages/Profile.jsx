@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api, { getApiErrorMessage } from '../api/axios';
-import AuthorAvatar, { AuthorLinks, formatPublishDate } from '../components/common/AuthorAvatar';
+import AuthorAvatar, { AuthorLinks, CountryBadge, formatPublishDate } from '../components/common/AuthorAvatar';
 import ErrorMessage from '../components/common/ErrorMessage';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 import PostList, { applyLikeAndSortPosts } from '../components/post/PostList';
@@ -65,7 +65,7 @@ const Profile = () => {
   const isOwnProfile = currentUser?._id === profile._id;
 
   return (
-    <div className="container page-section">
+    <div className="container article-reader-container page-section">
       <Link to="/" className="back-link">
         &larr; Back to feed
       </Link>
@@ -80,6 +80,7 @@ const Profile = () => {
               Joined {formatPublishDate(profile.createdAt)} · {posts.length} published{' '}
               {posts.length === 1 ? 'post' : 'posts'}
             </p>
+            <CountryBadge country={profile.country} />
             <AuthorLinks links={profile.socialLinks} />
           </div>
         </div>

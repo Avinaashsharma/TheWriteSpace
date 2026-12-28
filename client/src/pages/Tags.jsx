@@ -56,7 +56,8 @@ const Tags = () => {
   };
 
   return (
-    <div className="container page-section">
+    <div className="articles-page-bg">
+      <div className="container page-section">
       <Link to="/" className="back-link">
         &larr; Back to feed
       </Link>
@@ -68,22 +69,39 @@ const Tags = () => {
 
       <div className="feed-toolbar">
         <form className="search-bar" onSubmit={handleSearchSubmit} role="search">
-          <input
-            type="search"
-            value={searchInput}
-            onChange={(event) => {
-              const nextValue = event.target.value;
-              setSearchInput(nextValue);
-              if (activeSearch && nextValue === '') {
-                setSearchParams({});
-              }
-            }}
-            placeholder="Search tags (e.g. react, nodejs)..."
-            aria-label="Search tags"
-          />
-          <button type="submit" className="btn btn-primary">
-            Search
-          </button>
+          <div className="search-input-wrap">
+            <input
+              type="search"
+              value={searchInput}
+              onChange={(event) => {
+                const nextValue = event.target.value;
+                setSearchInput(nextValue);
+                if (activeSearch && nextValue === '') {
+                  setSearchParams({});
+                }
+              }}
+              placeholder="Search tags (e.g. react, nodejs)..."
+              aria-label="Search tags"
+            />
+            <button type="submit" className="btn btn-primary search-submit-btn" aria-label="Search">
+              <svg
+                className="search-submit-icon"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <span className="search-submit-text">Search</span>
+            </button>
+          </div>
           {(searchInput || activeSearch) && (
             <button type="button" className="btn btn-secondary" onClick={handleClearSearch}>
               Clear
@@ -131,6 +149,7 @@ const Tags = () => {
           ))}
         </div>
       )}
+      </div>
     </div>
   );
 };

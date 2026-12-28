@@ -7,19 +7,23 @@ import LoadingSpinner from '../common/LoadingSpinner';
 import PostList, { applyLikeAndSortPosts } from './PostList';
 import TagPill from './TagPill';
 
-const ArticlesFeed = ({ showHeader = true, limit }) => {
+const ArticlesFeed = ({ showHeader = true, showToolbar = true, limit, pageSize }) => {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeSearch = searchParams.get('search') || '';
   const [searchInput, setSearchInput] = useState(activeSearch);
   const [posts, setPosts] = useState([]);
   const [tags, setTags] = useState([]);
+  const [visibleCount, setVisibleCount] = useState(pageSize || 0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
     setSearchInput(activeSearch);
-  }, [activeSearch]);
+    if (pageSize) {
+      setVisibleCount(pageSize);
+    }
+  }, [activeSearch, pageSize]);
 
   const fetchFeed = useCallback(async () => {
     setIsLoading(true);
@@ -29,7 +33,7 @@ const ArticlesFeed = ({ showHeader = true, limit }) => {
         api.get('/posts', {
           params: activeSearch ? { search: activeSearch } : {},
         }),
-        api.get('/tags'),
+        showToolbar ? api.get('/tags') : Promise.resolve(null),
       ]);
 
       if (postsResult.status === 'rejected') {
@@ -38,7 +42,7 @@ const ArticlesFeed = ({ showHeader = true, limit }) => {
 
       setPosts(postsResult.value.data.posts || []);
       setTags(
-        tagsResult.status === 'fulfilled'
+        showToolbar && tagsResult.status === 'fulfilled' && tagsResult.value
           ? (tagsResult.value.data.tags || [])
               .filter((tag) => tag.postCount > 0)
               .slice(0, 6)
@@ -49,7 +53,7 @@ const ArticlesFeed = ({ showHeader = true, limit }) => {
     } finally {
       setIsLoading(false);
     }
-  }, [activeSearch]);
+  }, [activeSearch, showToolbar]);
 
   useEffect(() => {
     fetchFeed();
@@ -70,7 +74,13 @@ const ArticlesFeed = ({ showHeader = true, limit }) => {
     setSearchParams({});
   };
 
-  const visiblePosts = !activeSearch && limit ? posts.slice(0, limit) : posts;
+  const visiblePosts =
+    !activeSearch && limit
+      ? posts.slice(0, limit)
+      : pageSize
+        ? posts.slice(0, visibleCount)
+        : posts;
+  const hasMorePosts = Boolean(pageSize) && visibleCount < posts.length;
 
   return (
     <>
@@ -88,42 +98,61 @@ const ArticlesFeed = ({ showHeader = true, limit }) => {
         </div>
       )}
 
-      <div className="feed-toolbar">
-        <form className="search-bar" onSubmit={handleSearchSubmit} role="search">
-          <input
-            type="search"
-            value={searchInput}
-            onChange={(e) => {
-              const nextValue = e.target.value;
-              setSearchInput(nextValue);
-              if (activeSearch && nextValue === '') {
-                setSearchParams({});
-              }
-            }}
-            placeholder="Search articles by title..."
-            aria-label="Search articles by title"
-          />
-          <button type="submit" className="btn btn-primary">
-            Search
-          </button>
-          {activeSearch && (
-            <button type="button" className="btn btn-secondary" onClick={handleClearSearch}>
-              Clear
-            </button>
-          )}
-        </form>
-
-        {tags.length > 0 && (
-          <div className="feed-tags" aria-label="Top search">
-            <span className="feed-tags-label">Top search:</span>
-            <div className="tag-list">
-              {tags.map((tag) => (
-                <TagPill key={tag._id} tag={tag} />
-              ))}
+      {showToolbar && (
+        <div className="feed-toolbar">
+          <form className="search-bar" onSubmit={handleSearchSubmit} role="search">
+            <div className="search-input-wrap">
+              <input
+                type="search"
+                value={searchInput}
+                onChange={(e) => {
+                  const nextValue = e.target.value;
+                  setSearchInput(nextValue);
+                  if (activeSearch && nextValue === '') {
+                    setSearchParams({});
+                  }
+                }}
+                placeholder="Search articles by title..."
+                aria-label="Search articles by title"
+              />
+              <button type="submit" className="btn btn-primary search-submit-btn" aria-label="Search">
+                <svg
+                  className="search-submit-icon"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-3.5-3.5" />
+                </svg>
+                <span className="search-submit-text">Search</span>
+              </button>
             </div>
-          </div>
-        )}
-      </div>
+            {activeSearch && (
+              <button type="button" className="btn btn-secondary" onClick={handleClearSearch}>
+                Clear
+              </button>
+            )}
+          </form>
+
+          {tags.length > 0 && (
+            <div className="feed-tags" aria-label="Top search">
+              <span className="feed-tags-label">Top search:</span>
+              <div className="tag-list">
+                {tags.map((tag) => (
+                  <TagPill key={tag._id} tag={tag} />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {activeSearch && !isLoading && !error && (
         <p className="results-summary" style={{ marginBottom: '1rem' }}>
@@ -152,6 +181,17 @@ const ArticlesFeed = ({ showHeader = true, limit }) => {
               <Link to="/articles" className="btn btn-secondary">
                 View all articles &rarr;
               </Link>
+            </div>
+          )}
+          {!limit && hasMorePosts && (
+            <div className="feed-view-all-bottom">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setVisibleCount((prev) => prev + pageSize)}
+              >
+                View more articles ({posts.length - visibleCount} more)
+              </button>
             </div>
           )}
         </>

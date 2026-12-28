@@ -161,19 +161,23 @@ const PostEditor = () => {
 
   if (isLoading) {
     return (
-      <div className="container page-section">
-        <LoadingSpinner label="Loading post editor..." />
+      <div className="articles-page-bg">
+        <div className="container page-section">
+          <LoadingSpinner label="Loading post editor..." />
+        </div>
       </div>
     );
   }
 
   if (loadError) {
     return (
-      <div className="container page-section">
-        <Link to="/dashboard" className="back-link">
-          &larr; Back to dashboard
-        </Link>
-        <ErrorMessage message={loadError} />
+      <div className="articles-page-bg">
+        <div className="container page-section">
+          <Link to="/dashboard" className="back-link">
+            &larr; Back to dashboard
+          </Link>
+          <ErrorMessage message={loadError} />
+        </div>
       </div>
     );
   }
@@ -189,7 +193,8 @@ const PostEditor = () => {
       toTagKey(activeTags) !== savedSnapshot.tagKey);
 
   return (
-    <div className="container editor-page page-section">
+    <div className="articles-page-bg">
+      <div className="container editor-page page-section">
       <div className="page-header-row">
         <div>
           <Link to="/dashboard" className="back-link">
@@ -326,6 +331,7 @@ const PostEditor = () => {
 
         <MarkdownEditor value={content} onChange={setContent} disabled={isBusy} />
       </form>
+      </div>
     </div>
   );
 };

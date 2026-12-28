@@ -8,7 +8,7 @@ import { isValidHttpUrl } from '../utils/validateUrl.js';
 
 const VALID_STATUSES = ['draft', 'published'];
 const MAX_COMMENT_LENGTH = 1000;
-const AUTHOR_FIELDS = 'name bio avatarUrl socialLinks';
+const AUTHOR_FIELDS = 'name bio country avatarUrl socialLinks';
 const TAG_FIELDS = 'name slug';
 const BLOCKED_TAGS = new Set([
   'fuck',

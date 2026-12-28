@@ -39,7 +39,7 @@ export const getPostsByTagSlug = async (req, res) => {
   }
 
   const posts = await Post.find({ status: 'published', tags: tag._id })
-    .populate('author', 'name bio avatarUrl socialLinks')
+    .populate('author', 'name bio country avatarUrl socialLinks')
     .populate('tags', 'name slug')
     .sort({ likesCount: -1, createdAt: -1 });
 
