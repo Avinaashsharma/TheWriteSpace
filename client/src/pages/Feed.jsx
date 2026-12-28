@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ArticlesFeed from '../components/post/ArticlesFeed';
 import useAuth from '../hooks/useAuth';
@@ -87,8 +88,26 @@ const WORKFLOW_STEPS = [
 
 const Feed = () => {
   const { isAuthenticated } = useAuth();
+  const capabilitiesRef = useRef(null);
+  const [capabilitiesVisible, setCapabilitiesVisible] = useState(
+    () => typeof IntersectionObserver === 'undefined'
+  );
   const ctaPrefix = isAuthenticated ? 'Write a' : 'Start';
   const ctaAnimated = isAuthenticated ? 'Post' : 'Writing';
+
+  useEffect(() => {
+    const node = capabilitiesRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') return undefined;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setCapabilitiesVisible(entry.isIntersecting);
+      },
+      { threshold: 0.12 }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <div className="landing-page">
@@ -173,7 +192,10 @@ const Feed = () => {
       </section>
 
       {/* 2. Core Platform Capabilities */}
-      <section className="landing-section">
+      <section
+        ref={capabilitiesRef}
+        className={`landing-section capabilities-section${capabilitiesVisible ? ' is-revealed' : ''}`}
+      >
         <div className="container">
           <div className="landing-section-head centered">
             <span className="eyebrow">Built for Developers</span>
@@ -257,7 +279,7 @@ const Feed = () => {
       {/* 4. Live Public Developer Feed */}
       <section id="feed" className="landing-section">
         <div className="container">
-          <ArticlesFeed limit={8} showToolbar={false} />
+          <ArticlesFeed limit={8} showToolbar={false} revealOnScroll />
         </div>
       </section>
 

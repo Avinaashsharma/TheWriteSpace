@@ -52,22 +52,26 @@ const PostDetail = () => {
 
   if (isLoading) {
     return (
-      <div className="container page-section">
-        <LoadingSpinner label="Loading article..." />
+      <div className="articles-page-bg">
+        <div className="container page-section">
+          <LoadingSpinner label="Loading article..." />
+        </div>
       </div>
     );
   }
 
   if (error || !post) {
     return (
-      <div className="container article-container article-reader-container page-section">
-        <Link to="/" className="back-link">
-          &larr; Back to feed
-        </Link>
-        <ErrorMessage
-          message={error || 'Article not found.'}
-          onRetry={isNotFound ? undefined : fetchPost}
-        />
+      <div className="articles-page-bg">
+        <div className="container article-container article-reader-container page-section">
+          <Link to="/" className="back-link">
+            &larr; Back to feed
+          </Link>
+          <ErrorMessage
+            message={error || 'Article not found.'}
+            onRetry={isNotFound ? undefined : fetchPost}
+          />
+        </div>
       </div>
     );
   }
@@ -75,7 +79,8 @@ const PostDetail = () => {
   const authorName = post.author?.name || 'Anonymous';
 
   return (
-    <article className="container article-container article-reader-container page-section">
+    <div className="articles-page-bg">
+      <article className="container article-container article-reader-container page-section">
       <Link to="/" className="back-link">
         &larr; Back to feed
       </Link>
@@ -148,7 +153,8 @@ const PostDetail = () => {
         commentsCount={post.commentsCount || 0}
         onCountChange={handleCommentCountChange}
       />
-    </article>
+      </article>
+    </div>
   );
 };
 

@@ -7,7 +7,7 @@ import LoadingSpinner from '../common/LoadingSpinner';
 import PostList, { applyLikeAndSortPosts } from './PostList';
 import TagPill from './TagPill';
 
-const ArticlesFeed = ({ showHeader = true, showToolbar = true, limit, pageSize }) => {
+const ArticlesFeed = ({ showHeader = true, showToolbar = true, revealOnScroll = false, limit, pageSize }) => {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeSearch = searchParams.get('search') || '';
@@ -169,6 +169,7 @@ const ArticlesFeed = ({ showHeader = true, showToolbar = true, limit, pageSize }
         <>
           <PostList
             posts={visiblePosts}
+            revealOnScroll={revealOnScroll}
             onLikeToggled={handleLikeToggled}
             emptyMessage={
               activeSearch
