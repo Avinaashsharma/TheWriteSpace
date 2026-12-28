@@ -551,7 +551,7 @@ img {
   overflow: hidden;
   border-right-color: var(--ink);
   animation:
-    btnTypewrite 4s steps(7, end) infinite,
+    btnTypewrite var(--type-duration, 4s) steps(var(--type-steps, 7), end) infinite,
     btnCaretBlink 0.75s step-end infinite;
 }
 
@@ -2274,6 +2274,47 @@ img {
   margin-bottom: 0;
 }
 
+.dashboard-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: clamp(2.75rem, 6vw, 4.25rem) var(--space-6);
+  border: 1px solid rgba(200, 238, 107, 0.22);
+  border-radius: var(--radius-lg);
+  color: rgba(255, 255, 255, 0.86);
+  box-shadow: 0 22px 48px rgba(15, 40, 31, 0.24);
+}
+
+.dashboard-empty > * {
+  position: relative;
+  z-index: 1;
+}
+
+.dashboard-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: var(--space-4);
+  border-radius: 16px;
+  background-color: rgba(200, 238, 107, 0.16);
+  border: 1px solid rgba(200, 238, 107, 0.38);
+  color: var(--lime);
+}
+
+.dashboard-empty h2 {
+  margin: 0 0 0.45rem;
+  font-size: clamp(1.4rem, 3vw, 1.85rem);
+  color: #ffffff;
+}
+
+.dashboard-empty p {
+  max-width: 44ch;
+  margin: 0 0 var(--space-6);
+  color: rgba(255, 255, 255, 0.82);
+}
+
 /* Footer */
 .footer {
   margin-top: var(--space-8);
@@ -2389,10 +2430,10 @@ img {
   color: var(--muted);
 }
 
-.landing-hero {
+.landing-hero,
+.dashboard-empty {
   position: relative;
   overflow: hidden;
-  padding: clamp(3.5rem, 6.8vw, 5.5rem) 0;
   background:
     radial-gradient(ellipse 68% 58% at 88% 14%, rgba(200, 238, 107, 0.24) 0%, transparent 62%),
     radial-gradient(ellipse 62% 60% at 10% 90%, rgba(31, 122, 92, 0.48) 0%, transparent 65%),
@@ -2401,6 +2442,10 @@ img {
   background-size: 160% 160%, 160% 160%, 150% 150%, 160% 160%;
   animation: heroGradientShift 14s ease-in-out infinite alternate;
   color: #ffffff;
+}
+
+.landing-hero {
+  padding: clamp(3.5rem, 6.8vw, 5.5rem) 0;
   border-bottom: 1px solid rgba(200, 238, 107, 0.14);
 }
 
@@ -2416,7 +2461,8 @@ img {
   }
 }
 
-.landing-hero::before {
+.landing-hero::before,
+.dashboard-empty::before {
   content: '';
   position: absolute;
   inset: -48px;
@@ -2446,7 +2492,8 @@ img {
   }
 }
 
-.landing-hero::after {
+.landing-hero::after,
+.dashboard-empty::after {
   content: '';
   position: absolute;
   top: -18%;
@@ -3178,6 +3225,9 @@ img {
   .landing-hero,
   .landing-hero::before,
   .landing-hero::after,
+  .dashboard-empty,
+  .dashboard-empty::before,
+  .dashboard-empty::after,
   .hero-showcase,
   .showcase-pill,
   .landing-section,

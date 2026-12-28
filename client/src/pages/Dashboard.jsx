@@ -107,16 +107,42 @@ const Dashboard = () => {
       {isLoading ? (
         <LoadingSpinner label="Loading your posts..." />
       ) : filteredPosts.length === 0 ? (
-        <div className="empty-state">
-          <p>
-            {posts.length === 0
-              ? 'You have not written any posts yet.'
-              : `No ${statusFilter} posts found.`}
-          </p>
-          {posts.length === 0 && (
-            <Link to="/editor/new" className="btn btn-primary">
-              Write your first post
-            </Link>
+        <div className={`empty-state ${posts.length === 0 ? 'dashboard-empty' : ''}`}>
+          {posts.length === 0 ? (
+            <>
+              <span className="dashboard-empty-icon" aria-hidden="true">
+                <svg
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M12 20h9" />
+                  <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" />
+                </svg>
+              </span>
+              <h2>Start your first article</h2>
+              <p>You have not written any posts yet. Share an idea, note, or tutorial in Markdown.</p>
+              <Link
+                to="/editor/new"
+                className="btn btn-lime"
+                style={{ '--type-steps': 21, '--type-duration': '5s' }}
+              >
+                <span className="btn-typewriter-label">
+                  <span className="btn-typewriter-ghost" aria-hidden="true">
+                    Write your first post
+                  </span>
+                  <span className="btn-typewriter-text">Write your first post</span>
+                </span>
+                <span aria-hidden="true">&rarr;</span>
+              </Link>
+            </>
+          ) : (
+            <p>{`No ${statusFilter} posts found.`}</p>
           )}
         </div>
       ) : (
