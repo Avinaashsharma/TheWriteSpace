@@ -25,7 +25,7 @@ It pairs a responsive editorial landing page and searchable public article feed 
 
 ## Live Demo
 
-[The WriteSpace](https://thewritespace.vercel.app)
+🔗 [The WriteSpace](https://thewritespace.vercel.app)
 
 ---
 
