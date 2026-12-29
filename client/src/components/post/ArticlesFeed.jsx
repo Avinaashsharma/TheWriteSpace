@@ -125,7 +125,6 @@ const ArticlesFeed = ({ showHeader = true, showToolbar = true, revealOnScroll = 
   };
 
   const visiblePosts = posts;
-  const remainingCount = Math.max(totalPosts - posts.length, 0);
 
   return (
     <>
@@ -234,15 +233,27 @@ const ArticlesFeed = ({ showHeader = true, showToolbar = true, revealOnScroll = 
             <div className="feed-view-all-bottom">
               <button
                 type="button"
-                className="btn btn-secondary"
+                className="btn feed-load-more-btn"
                 disabled={isLoadingMore}
                 onClick={handleLoadMore}
               >
-                {isLoadingMore
-                  ? 'Loading more...'
-                  : remainingCount > 0
-                    ? `View more articles (${remainingCount} more)`
-                    : 'View more articles'}
+                <span>{isLoadingMore ? 'Loading more...' : 'View more articles'}</span>
+                {!isLoadingMore && (
+                  <svg
+                    className="feed-load-more-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                )}
               </button>
             </div>
           )}
