@@ -20,6 +20,25 @@ export const getVoterKey = (req) => {
 };
 
 /**
+ * Pure inclusion projection for feed/list endpoints so MongoDB skips full Markdown
+ * content and returns at most the caller's own voter key from the likes array.
+ */
+export const getListPostProjection = (voterKey = null) => ({
+  title: 1,
+  slug: 1,
+  excerpt: 1,
+  coverImage: 1,
+  status: 1,
+  author: 1,
+  tags: 1,
+  likesCount: 1,
+  commentsCount: 1,
+  createdAt: 1,
+  updatedAt: 1,
+  ...(voterKey ? { likes: { $elemMatch: { $eq: voterKey } } } : {}),
+});
+
+/**
  * Return post data without exposing voter keys, adding derived likesCount and likedByMe.
  */
 const formatPost = (post, voterKey = null) => {

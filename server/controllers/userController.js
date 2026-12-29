@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import Post from '../models/Post.js';
 import User from '../models/User.js';
-import formatPost, { getVoterKey } from '../utils/formatPost.js';
+import formatPost, { getListPostProjection, getVoterKey } from '../utils/formatPost.js';
 import formatUser from '../utils/formatUser.js';
 import { isValidAvatarUrl, isValidHttpUrl } from '../utils/validateUrl.js';
 
@@ -23,12 +23,16 @@ export const getUserProfile = async (req, res) => {
     return res.status(404).json({ message: 'User not found' });
   }
 
-  const posts = await Post.find({ author: user._id, status: 'published' })
+  const voterKey = getVoterKey(req);
+  const posts = await Post.find(
+    { author: user._id, status: 'published' },
+    getListPostProjection(voterKey)
+  )
     .populate('author', 'name bio country avatarUrl socialLinks')
     .populate('tags', 'name slug')
-    .sort({ likesCount: -1, createdAt: -1 });
+    .sort({ likesCount: -1, createdAt: -1 })
+    .lean();
 
-  const voterKey = getVoterKey(req);
   return res.status(200).json({
     user,
     posts: posts.map((post) => formatPost(post, voterKey)),

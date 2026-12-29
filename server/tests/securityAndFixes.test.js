@@ -447,9 +447,26 @@ describe('WriteSpace security and regression fixes', () => {
     const idxNewer = feedAsGuest.data.posts.findIndex((p) => p._id === newerPost.data.post._id);
     assert.ok(idxOlder >= 0 && idxOlder < idxNewer, 'Most-liked post should appear first');
     assert.equal('likes' in feedOtherGuest.data.posts[0], false);
+    assert.equal('content' in feedOtherGuest.data.posts[0], false);
     assert.equal(feedAsGuest.data.posts[idxOlder].likedByMe, true);
     assert.equal(feedOtherGuest.data.posts[idxOlder].likedByMe, false);
     assert.equal(feedOtherGuest.data.posts[idxOlder].likesCount, 2);
+
+    // Server-side pagination returns exact slice, total, and hasMore without leaking content or likes
+    const page1 = await apiRequest('/api/posts?limit=1&skip=0', { headers: guestHeaders });
+    const page2 = await apiRequest('/api/posts?limit=1&skip=1', { headers: guestHeaders });
+    assert.equal(page1.status, 200);
+    assert.equal(page1.data.posts.length, 1);
+    assert.equal(page1.data.posts[0]._id, olderPost.data.post._id);
+    assert.equal(page1.data.posts[0].likedByMe, true);
+    assert.equal('content' in page1.data.posts[0], false);
+    assert.equal('likes' in page1.data.posts[0], false);
+    assert.equal(page1.data.total, 2);
+    assert.equal(page1.data.hasMore, true);
+    assert.equal(page2.data.posts.length, 1);
+    assert.equal(page2.data.posts[0]._id, newerPost.data.post._id);
+    assert.equal(page2.data.posts[0].likedByMe, false);
+    assert.equal(page2.data.hasMore, false);
 
     // Clicking again removes the voter's heart (1 heart per user/guest)
     const guestUnlike = await apiRequest(`/api/posts/${olderPost.data.post._id}/like`, {

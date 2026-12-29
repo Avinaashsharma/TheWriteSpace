@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import Comment from '../models/Comment.js';
 import Post from '../models/Post.js';
 import Tag from '../models/Tag.js';
-import formatPost, { getVoterKey } from '../utils/formatPost.js';
+import formatPost, { getListPostProjection, getVoterKey } from '../utils/formatPost.js';
 import { escapeRegex, generateUniqueSlug } from '../utils/slugify.js';
 import { isValidHttpUrl } from '../utils/validateUrl.js';
 
@@ -149,14 +149,31 @@ export const getPosts = async (req, res) => {
     filter.tags = tagDoc._id;
   }
 
-  const posts = await Post.find(filter)
+  const hasLimit = req.query.limit !== undefined && req.query.limit !== '';
+  const parsedLimit = hasLimit ? Math.min(Math.max(parseInt(req.query.limit, 10) || 16, 1), 50) : null;
+  const parsedSkip = parsedLimit !== null ? Math.max(parseInt(req.query.skip, 10) || 0, 0) : 0;
+
+  const voterKey = getVoterKey(req);
+  let query = Post.find(filter, getListPostProjection(voterKey))
     .populate('author', AUTHOR_FIELDS)
     .populate('tags', TAG_FIELDS)
     .sort({ likesCount: -1, createdAt: -1 });
 
-  const voterKey = getVoterKey(req);
+  if (parsedLimit !== null) {
+    query = query.skip(parsedSkip).limit(parsedLimit);
+  }
+
+  const [posts, countedTotal] = await Promise.all([
+    query.lean(),
+    parsedLimit !== null ? Post.countDocuments(filter) : Promise.resolve(null),
+  ]);
+
+  const formattedPosts = posts.map((post) => formatPost(post, voterKey));
+  const total = countedTotal ?? formattedPosts.length;
   return res.status(200).json({
-    posts: posts.map((post) => formatPost(post, voterKey)),
+    posts: formattedPosts,
+    total,
+    hasMore: parsedLimit !== null ? parsedSkip + formattedPosts.length < total : false,
   });
 };
 

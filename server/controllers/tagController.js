@@ -1,6 +1,6 @@
 import Post from '../models/Post.js';
 import Tag from '../models/Tag.js';
-import formatPost, { getVoterKey } from '../utils/formatPost.js';
+import formatPost, { getListPostProjection, getVoterKey } from '../utils/formatPost.js';
 
 /**
  * List all tags along with their published post counts.
@@ -38,12 +38,16 @@ export const getPostsByTagSlug = async (req, res) => {
     return res.status(404).json({ message: 'Tag not found' });
   }
 
-  const posts = await Post.find({ status: 'published', tags: tag._id })
+  const voterKey = getVoterKey(req);
+  const posts = await Post.find(
+    { status: 'published', tags: tag._id },
+    getListPostProjection(voterKey)
+  )
     .populate('author', 'name bio country avatarUrl socialLinks')
     .populate('tags', 'name slug')
-    .sort({ likesCount: -1, createdAt: -1 });
+    .sort({ likesCount: -1, createdAt: -1 })
+    .lean();
 
-  const voterKey = getVoterKey(req);
   return res.status(200).json({
     tag,
     posts: posts.map((post) => formatPost(post, voterKey)),

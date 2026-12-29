@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import api, { getApiErrorMessage } from '../../api/axios';
 import useAuth from '../../hooks/useAuth';
@@ -13,34 +13,51 @@ const ArticlesFeed = ({ showHeader = true, showToolbar = true, revealOnScroll = 
   const activeSearch = searchParams.get('search') || '';
   const [searchInput, setSearchInput] = useState(activeSearch);
   const [posts, setPosts] = useState([]);
+  const [totalPosts, setTotalPosts] = useState(0);
+  const [hasMorePosts, setHasMorePosts] = useState(false);
   const [tags, setTags] = useState([]);
-  const [visibleCount, setVisibleCount] = useState(pageSize || 0);
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [error, setError] = useState('');
+  const requestIdRef = useRef(0);
+  const batchSize = pageSize || limit || null;
 
   useEffect(() => {
     setSearchInput(activeSearch);
-    if (pageSize) {
-      setVisibleCount(pageSize);
-    }
-  }, [activeSearch, pageSize]);
+  }, [activeSearch]);
 
   const fetchFeed = useCallback(async () => {
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
     setIsLoading(true);
     setError('');
     try {
+      const params = {};
+      if (activeSearch) params.search = activeSearch;
+      if (batchSize) {
+        params.limit = batchSize;
+        params.skip = 0;
+      }
+
       const [postsResult, tagsResult] = await Promise.allSettled([
-        api.get('/posts', {
-          params: activeSearch ? { search: activeSearch } : {},
-        }),
+        api.get('/posts', { params }),
         showToolbar ? api.get('/tags') : Promise.resolve(null),
       ]);
+
+      if (requestId !== requestIdRef.current) return;
 
       if (postsResult.status === 'rejected') {
         throw postsResult.reason;
       }
 
-      setPosts(postsResult.value.data.posts || []);
+      const nextPosts = postsResult.value.data.posts || [];
+      setPosts(nextPosts);
+      setTotalPosts(
+        typeof postsResult.value.data.total === 'number'
+          ? postsResult.value.data.total
+          : nextPosts.length
+      );
+      setHasMorePosts(Boolean(postsResult.value.data.hasMore));
       setTags(
         showToolbar && tagsResult.status === 'fulfilled' && tagsResult.value
           ? (tagsResult.value.data.tags || [])
@@ -49,11 +66,44 @@ const ArticlesFeed = ({ showHeader = true, showToolbar = true, revealOnScroll = 
           : []
       );
     } catch (err) {
+      if (requestId !== requestIdRef.current) return;
       setError(getApiErrorMessage(err, 'Unable to load articles.'));
     } finally {
-      setIsLoading(false);
+      if (requestId === requestIdRef.current) {
+        setIsLoading(false);
+      }
     }
-  }, [activeSearch, showToolbar]);
+  }, [activeSearch, batchSize, showToolbar]);
+
+  const handleLoadMore = async () => {
+    if (!pageSize || isLoadingMore) return;
+    const requestId = requestIdRef.current;
+    setIsLoadingMore(true);
+    setError('');
+    try {
+      const params = { limit: pageSize, skip: posts.length };
+      if (activeSearch) params.search = activeSearch;
+
+      const { data } = await api.get('/posts', { params });
+      if (requestId !== requestIdRef.current) return;
+
+      const incoming = data.posts || [];
+      setPosts((prev) => {
+        const seen = new Set(prev.map((item) => item._id));
+        const fresh = incoming.filter((item) => !seen.has(item._id));
+        return [...prev, ...fresh];
+      });
+      if (typeof data.total === 'number') setTotalPosts(data.total);
+      setHasMorePosts(Boolean(data.hasMore));
+    } catch (err) {
+      if (requestId !== requestIdRef.current) return;
+      setError(getApiErrorMessage(err, 'Unable to load more articles.'));
+    } finally {
+      if (requestId === requestIdRef.current) {
+        setIsLoadingMore(false);
+      }
+    }
+  };
 
   useEffect(() => {
     fetchFeed();
@@ -74,13 +124,8 @@ const ArticlesFeed = ({ showHeader = true, showToolbar = true, revealOnScroll = 
     setSearchParams({});
   };
 
-  const visiblePosts =
-    !activeSearch && limit
-      ? posts.slice(0, limit)
-      : pageSize
-        ? posts.slice(0, visibleCount)
-        : posts;
-  const hasMorePosts = Boolean(pageSize) && visibleCount < posts.length;
+  const visiblePosts = posts;
+  const remainingCount = Math.max(totalPosts - posts.length, 0);
 
   return (
     <>
@@ -156,14 +201,14 @@ const ArticlesFeed = ({ showHeader = true, showToolbar = true, revealOnScroll = 
 
       {activeSearch && !isLoading && !error && (
         <p className="results-summary" style={{ marginBottom: '1rem' }}>
-          Showing {posts.length} {posts.length === 1 ? 'result' : 'results'} for{' '}
+          Showing {posts.length} of {totalPosts} {totalPosts === 1 ? 'result' : 'results'} for{' '}
           <strong>&ldquo;{activeSearch}&rdquo;</strong>
         </p>
       )}
 
       {isLoading ? (
         <LoadingSpinner label="Loading published articles..." />
-      ) : error ? (
+      ) : error && posts.length === 0 ? (
         <ErrorMessage message={error} onRetry={fetchFeed} />
       ) : (
         <>
@@ -177,6 +222,7 @@ const ArticlesFeed = ({ showHeader = true, showToolbar = true, revealOnScroll = 
                 : 'No published articles yet. Check back soon!'
             }
           />
+          {error && <ErrorMessage message={error} onRetry={handleLoadMore} />}
           {limit && !activeSearch && posts.length > 0 && (
             <div className="feed-view-all-bottom">
               <Link to="/articles" className="btn btn-secondary">
@@ -189,9 +235,14 @@ const ArticlesFeed = ({ showHeader = true, showToolbar = true, revealOnScroll = 
               <button
                 type="button"
                 className="btn btn-secondary"
-                onClick={() => setVisibleCount((prev) => prev + pageSize)}
+                disabled={isLoadingMore}
+                onClick={handleLoadMore}
               >
-                View more articles ({posts.length - visibleCount} more)
+                {isLoadingMore
+                  ? 'Loading more...'
+                  : remainingCount > 0
+                    ? `View more articles (${remainingCount} more)`
+                    : 'View more articles'}
               </button>
             </div>
           )}
